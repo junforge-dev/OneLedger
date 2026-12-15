@@ -2,7 +2,7 @@
 <h1 align="center">OneLedger</h1>
 <p align="center">一本放在自己电脑里的家庭资产账本。按月看净资产，分账本管理投资和借贷。</p>
 <p align="center">
-  <a href="https://junforge-dev.github.io/OneLedger/"><strong>项目主页</strong></a> ·
+  <a href="https://junforge-dev.github.io/OneLedger/"><strong>项目主页 · 观看 26 秒短片</strong></a> ·
   <a href="https://github.com/junforge-dev/OneLedger/releases/latest"><strong>下载安装包</strong></a> ·
   <a href="guides/quickstart.txt">Mac 使用说明</a> ·
   <a href="Windows/README.md">Windows 说明</a> ·
