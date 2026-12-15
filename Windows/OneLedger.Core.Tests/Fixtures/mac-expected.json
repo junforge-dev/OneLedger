@@ -11028,7 +11028,7 @@
     },
     {
       "balanceInterest" : 0,
-      "balancePrincipal" : 0,
+      "balancePrincipal" : 120000,
       "id" : "03480EA1-6858-4119-AB0A-8894FF96C3B7",
       "on" : "2025-12-31",
       "paidInterest" : 0,
@@ -11119,7 +11119,7 @@
           "unscheduled" : false
         }
       ],
-      "remaining" : 0,
+      "remaining" : 120000,
       "schedule" : [
         {
           "date" : "2026-02-28",
@@ -11198,7 +11198,7 @@
     },
     {
       "balanceInterest" : 0,
-      "balancePrincipal" : 0,
+      "balancePrincipal" : 120000,
       "id" : "03480EA1-6858-4119-AB0A-8894FF96C3B7",
       "on" : "2026-01-01",
       "paidInterest" : 0,
@@ -11289,7 +11289,7 @@
           "unscheduled" : false
         }
       ],
-      "remaining" : 0,
+      "remaining" : 120000,
       "schedule" : [
         {
           "date" : "2026-02-28",
@@ -11368,7 +11368,7 @@
     },
     {
       "balanceInterest" : 0,
-      "balancePrincipal" : 0,
+      "balancePrincipal" : 120000,
       "id" : "03480EA1-6858-4119-AB0A-8894FF96C3B7",
       "on" : "2026-01-16",
       "paidInterest" : 0,
@@ -11459,7 +11459,7 @@
           "unscheduled" : false
         }
       ],
-      "remaining" : 0,
+      "remaining" : 120000,
       "schedule" : [
         {
           "date" : "2026-02-28",
@@ -16772,7 +16772,7 @@
     },
     {
       "balanceInterest" : 0,
-      "balancePrincipal" : 0,
+      "balancePrincipal" : 1000000,
       "id" : "9AFD298E-A6D6-4A18-AEEA-A924B33970FE",
       "on" : "2025-12-31",
       "paidInterest" : 0,
@@ -16870,7 +16870,7 @@
           "unscheduled" : false
         }
       ],
-      "remaining" : 0,
+      "remaining" : 1000000,
       "schedule" : [
         {
           "date" : "2026-02-01",
@@ -18415,7 +18415,7 @@
     },
     {
       "balanceInterest" : 0,
-      "balancePrincipal" : 0,
+      "balancePrincipal" : 1000000,
       "id" : "2A5F5C88-7ABB-4CD7-9893-54181A155794",
       "on" : "2025-12-31",
       "paidInterest" : 0,
@@ -18513,7 +18513,7 @@
           "unscheduled" : false
         }
       ],
-      "remaining" : 0,
+      "remaining" : 1000000,
       "schedule" : [
         {
           "date" : "2026-02-01",
@@ -19329,7 +19329,7 @@
     },
     {
       "balanceInterest" : 0,
-      "balancePrincipal" : 0,
+      "balancePrincipal" : 120000,
       "id" : "0BA17295-050F-4908-9453-DE756CA23BB6",
       "on" : "2025-12-31",
       "paidInterest" : 0,
@@ -19357,7 +19357,7 @@
           "unscheduled" : false
         }
       ],
-      "remaining" : 0,
+      "remaining" : 120000,
       "schedule" : [
         {
           "date" : "2026-02-01",
@@ -19699,7 +19699,7 @@
     },
     {
       "balanceInterest" : 0,
-      "balancePrincipal" : 0,
+      "balancePrincipal" : 120000,
       "id" : "446FEEDE-3072-4AE9-8F9B-A744BFAFE13E",
       "on" : "2025-12-31",
       "paidInterest" : 0,
@@ -19727,7 +19727,7 @@
           "unscheduled" : false
         }
       ],
-      "remaining" : 0,
+      "remaining" : 120000,
       "schedule" : [
         {
           "date" : "2026-02-01",
@@ -20095,7 +20095,7 @@
     },
     {
       "balanceInterest" : 0,
-      "balancePrincipal" : 0,
+      "balancePrincipal" : 120000,
       "id" : "360D3E85-956B-4E4F-92B7-F5B6E6D7DDFA",
       "on" : "2025-12-31",
       "paidInterest" : 0,
@@ -20123,7 +20123,7 @@
           "unscheduled" : false
         }
       ],
-      "remaining" : 0,
+      "remaining" : 120000,
       "schedule" : [
         {
           "date" : "2026-02-01",
@@ -20491,7 +20491,7 @@
     },
     {
       "balanceInterest" : 0,
-      "balancePrincipal" : 0,
+      "balancePrincipal" : 120000,
       "id" : "CF249F82-B183-4E99-A7CE-551285835E6B",
       "on" : "2025-12-31",
       "paidInterest" : 0,
@@ -20519,7 +20519,7 @@
           "unscheduled" : false
         }
       ],
-      "remaining" : 0,
+      "remaining" : 120000,
       "schedule" : [
         {
           "date" : "2026-02-01",
@@ -20866,7 +20866,7 @@
     },
     {
       "balanceInterest" : 0,
-      "balancePrincipal" : 0,
+      "balancePrincipal" : 120000,
       "id" : "22731C6E-DFB7-4A8B-B8C1-4EA6C8B2D865",
       "on" : "2025-12-31",
       "paidInterest" : 0,
@@ -20894,7 +20894,7 @@
           "unscheduled" : false
         }
       ],
-      "remaining" : 0,
+      "remaining" : 120000,
       "schedule" : [
         {
           "date" : "2026-02-01",
@@ -21305,15 +21305,15 @@
   ],
   "totals" : [
     {
-      "assets" : 0,
+      "assets" : 2720000,
       "debt" : 0,
-      "net" : 0,
+      "net" : 2720000,
       "on" : "2025-12-31"
     },
     {
-      "assets" : 0,
+      "assets" : 2720000,
       "debt" : 0,
-      "net" : 0,
+      "net" : 2720000,
       "on" : "2025-12-31",
       "owner" : "00000000-0000-0000-0000-000000000001"
     },
@@ -21325,15 +21325,15 @@
       "owner" : "00000000-0000-0000-0000-000000000002"
     },
     {
-      "assets" : 2600000,
+      "assets" : 2720000,
       "debt" : 15200014,
-      "net" : -12600014,
+      "net" : -12480014,
       "on" : "2026-01-01"
     },
     {
-      "assets" : 2600000,
+      "assets" : 2720000,
       "debt" : 15200014,
-      "net" : -12600014,
+      "net" : -12480014,
       "on" : "2026-01-01",
       "owner" : "00000000-0000-0000-0000-000000000001"
     },
@@ -21345,15 +21345,15 @@
       "owner" : "00000000-0000-0000-0000-000000000002"
     },
     {
-      "assets" : 2600000,
+      "assets" : 2720000,
       "debt" : 15200014,
-      "net" : -12600014,
+      "net" : -12480014,
       "on" : "2026-01-16"
     },
     {
-      "assets" : 2600000,
+      "assets" : 2720000,
       "debt" : 15200014,
-      "net" : -12600014,
+      "net" : -12480014,
       "on" : "2026-01-16",
       "owner" : "00000000-0000-0000-0000-000000000001"
     },
@@ -21445,22 +21445,22 @@
       "owner" : "00000000-0000-0000-0000-000000000002"
     },
     {
-      "assets" : 818000,
+      "assets" : 1518500,
       "debt" : 2200000,
-      "net" : -1382000,
+      "net" : -681500,
       "on" : "2027-01-31"
     },
     {
-      "assets" : 818000,
+      "assets" : 1188500,
       "debt" : 2200000,
-      "net" : -1382000,
+      "net" : -1011500,
       "on" : "2027-01-31",
       "owner" : "00000000-0000-0000-0000-000000000001"
     },
     {
-      "assets" : 0,
+      "assets" : 330000,
       "debt" : 0,
-      "net" : 0,
+      "net" : 330000,
       "on" : "2027-01-31",
       "owner" : "00000000-0000-0000-0000-000000000002"
     }

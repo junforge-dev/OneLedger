@@ -7,11 +7,23 @@ public sealed class CashBalanceEntry
     public string Name { get; set; } = "";
     public string Amount { get; set; } = "";
     public string Note { get; set; } = "";
+    public string Reference => Money.Format(PreviousAmount);
+    public long? PreviousAmount { get; init; }
     public string LastDate { get; set; } = "";
     public bool IsEmpty => new[] { Account, Name, Amount, Note }.All(string.IsNullOrWhiteSpace);
 }
 public sealed partial class Ledger
 {
+    public CashBalanceEntry[] CashSuggestions(Guid owner, string date, IEnumerable<CashBalanceEntry> entries)
+    {
+        var ids = entries.Select(e => e.AssetId).ToHashSet();
+        var names = entries.Select(e => (e.Account.Trim(), Asset.Normalize(string.IsNullOrWhiteSpace(e.Name) ? "余额" : e.Name))).ToHashSet();
+        return Review(owner, date).Lines.Where(l => l.Asset.Kind == Kinds.Cash && l.Pending && l.Previous is { Value: > 0 }
+                && !ids.Contains(l.Asset.Id) && !names.Contains((l.Asset.Account, Asset.Normalize(l.Asset.Name))))
+            .Select(l => new CashBalanceEntry { AssetId = l.Asset.Id, Account = l.Asset.Account, Name = l.Asset.Name,
+                LastDate = l.Previous!.Date, PreviousAmount = l.Previous.Value }).ToArray();
+    }
+
     /// Prepare, validate and replace together, including when called outside LedgerStore.Update.
     public int ApplyCashBalances(IEnumerable<CashBalanceEntry> entries, Guid owner, string date)
     {

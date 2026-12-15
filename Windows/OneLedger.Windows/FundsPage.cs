@@ -24,6 +24,7 @@ public partial class MainWindow
     private void FundsPage()
     {
         Heading("基金持仓", "与 Mac 一致：同一基金跨平台汇总后筛选；筛选不改变资产总额。默认隐藏合计不足 2,000 元的基金。");
+        AddReviewNotice(Kinds.Fund);
         var assets = Ledger.Assets.Where(a => a.Owner == owner && a.Kind == Kinds.Fund).ToArray();
         var index = new MonthlyValuationIndex(Ledger.Valuations, month, End);
         var report = Ledger.Month(month, owner);

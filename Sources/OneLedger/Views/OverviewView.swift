@@ -6,6 +6,7 @@ struct OverviewView: View {
   var allBooks = false
   var openBook: ((UUID) -> Void)? = nil
   var openAsset: ((AssetKind) -> Void)? = nil
+  @State private var reviewing = false
   private var scope: UUID? { allBooks ? nil : store.owner }
 
   var body: some View {
@@ -15,14 +16,24 @@ struct OverviewView: View {
     let loans = store.ledger.loans.filter { !$0.isArchived && (allBooks || $0.owner == scope) }
     let report = OverviewLoanMonth(snapshots: loans.map { store.loanCache.value(for: $0, on: cutoff) },
       on: cutoff, today: store.currentDay)
-    let totals = store.ledger.totals(owner: scope, on: cutoff)
+    let review = store.balanceReview(owner: scope)
+    let totals = review.current
     ScrollView {
       LazyVStack(alignment: .leading, spacing: 18) {
         HStack {
           PageTitle(title: allBooks ? "家庭总览" : "资产总览")
           if allBooks {
             Text("\(store.people.count) 个账本 · 只读").foregroundStyle(.secondary)
-          } else if let openAsset {
+          }
+          if !review.lines.isEmpty || !loans.isEmpty {
+            Button {
+              reviewing = true
+            } label: {
+              Label(review.pendingCount == 0 ? "余额核对" : "待核对 \(review.pendingCount) 项",
+                systemImage: "checklist")
+            }.buttonStyle(LedgerButtonStyle()).fixedSize().help("核对余额与净资产变动明细")
+          }
+          if !allBooks, let openAsset {
             Menu {
               ForEach(AssetRegistrationView.kinds, id: \.self) { kind in
                 Button(kind.rawValue) { openAsset(kind) }
@@ -34,7 +45,7 @@ struct OverviewView: View {
           }
         }
         if hasAssets || !loans.isEmpty {
-          BalanceSummary(totals: totals, date: cutoff)
+          BalanceSummary(totals: totals, date: cutoff, change: review.netChange)
         }
         if let openAsset, !allBooks {
           AssetRegistrationView(store: store, reported: values, open: openAsset)
@@ -54,6 +65,8 @@ struct OverviewView: View {
           EmptyCard(title: "这个月还没有记录", detail: "选择上方资产类别开始登记。", icon: "tray")
         }
       }.padding(24)
+    }.sheet(isPresented: $reviewing) {
+      BalanceReviewSheet(store: store, family: allBooks, openBook: openBook)
     }
   }
 
@@ -78,6 +91,7 @@ struct OverviewView: View {
 struct BalanceSummary: View {
   let totals: Totals
   let date: String
+  var change: Int64? = nil
   var body: some View {
     HStack(spacing: 24) {
       VStack(alignment: .leading, spacing: 7) {
@@ -87,6 +101,10 @@ struct BalanceSummary: View {
         }
         Text(Money.format(totals.net))
           .font(.system(size: 36, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.54)
+        if let change {
+          Text("较上月末 " + signedBalance(change)).font(LedgerTypography.context).opacity(0.9)
+            .lineLimit(1).minimumScaleFactor(0.75)
+        }
       }.frame(maxWidth: .infinity, alignment: .leading).layoutPriority(1)
       Rectangle().fill(.white.opacity(0.22)).frame(width: 1, height: 48)
       balance("总资产", totals.assets)

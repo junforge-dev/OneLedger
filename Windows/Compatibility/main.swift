@@ -7,15 +7,9 @@ struct ExpectedTotals: Codable { var on: String; var owner: UUID?; var assets: I
 struct ExpectedMonth: Codable { var month: String; var owner: UUID; var value: Int64; var cost: Int64?; var holdingGain: Int64?; var netIn: Int64; var profit: Int64?; var missing: Int }
 struct Expectations: Codable { var loans: [ExpectedLoan]; var totals: [ExpectedTotals]; var months: [ExpectedMonth] }
 
-let arguments = CommandLine.arguments
-if arguments.count == 3 && arguments[1] == "--verify" {
-  let backup = try LedgerBackup.read(from: URL(fileURLWithPath: arguments[2]))
-  try backup.validate()
-  print("Swift successfully decoded and validated Windows backup: \(backup.ledger.assets.count) assets, \(backup.ledger.loans.count) loans, \(backup.images.count) originals")
-} else {
-  let directory = URL(fileURLWithPath: arguments.count > 1 ? arguments[1] : "Windows/OneLedger.Core.Tests/Fixtures")
-  try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+private func createFixture(in directory: URL) throws -> Ledger {
   var ledger = Ledger()
+  try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
   ledger.people = [Person(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, name: "测试账本"), Person(id: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!, name: "家人")]
   let owner = ledger.people[0].id
   let image = Data(base64Encoded: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jD1sAAAAASUVORK5CYII=")!
@@ -84,6 +78,27 @@ if arguments.count == 3 && arguments[1] == "--verify" {
   var backup = LedgerBackup(ledger: ledger, images: [hash + ".png": image])
   backup.classificationSettings = Data(#"{"online":false,"keywords":{"测试":"科技"}}"#.utf8)
   try backup.write(to: directory.appendingPathComponent("mac.oneledger"))
+  return ledger
+}
+
+let arguments = CommandLine.arguments
+if arguments.count == 3 && arguments[1] == "--verify" {
+  let backup = try LedgerBackup.read(from: URL(fileURLWithPath: arguments[2]))
+  try backup.validate()
+  print("Swift successfully decoded and validated Windows backup: \(backup.ledger.assets.count) assets, \(backup.ledger.loans.count) loans, \(backup.images.count) originals")
+} else {
+  let reuse = arguments.count == 3 && arguments[1] == "--refresh"
+  let directory = URL(fileURLWithPath: arguments.count > 1 ? arguments.last! : "Windows/OneLedger.Core.Tests/Fixtures")
+  var ledger = Ledger()
+  if reuse {
+    // Regenerate expectations from the same fixture to expose changes in Swift behaviour.
+    let backup = try LedgerBackup.read(from: directory.appendingPathComponent("mac.oneledger"))
+    try backup.validate()
+    ledger = backup.ledger
+  } else {
+    ledger = try createFixture(in: directory)
+  }
+  let owner = ledger.people[0].id
   let dates = ["2025-12-31", "2026-01-01", "2026-01-16", "2026-02-01", "2026-02-15", "2026-03-01", "2026-08-31", "2027-01-31"]
   let loanExpected = ledger.loans.flatMap { loan in dates.map { day in let snapshot = LoanSnapshot(loan: loan, on: day)
     return ExpectedLoan(id: loan.id, on: day, schedule: snapshot.schedule, remaining: loan.remaining(on: day), balancePrincipal: snapshot.balance.principal, balanceInterest: snapshot.balance.interest, paidPrincipal: snapshot.paidPrincipal, paidInterest: snapshot.paidInterest, unpaidDueInterest: snapshot.unpaidDueInterest, pending: snapshot.pending.map { ExpectedPending(number: $0.installment.number, date: $0.date, principal: $0.principal, interest: $0.interest, unscheduled: $0.unscheduled) }) } }

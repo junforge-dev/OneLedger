@@ -3,6 +3,32 @@ import XCTest
 @testable import OneLedger
 
 final class CashBalanceStoreTests: XCTestCase {
+  @MainActor func testPreviousAccountsAreDraftsAndDoNotOverwriteEditsOrCopyNotes() async throws {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let store = LedgerStore(directory: folder)
+    let owner = try XCTUnwrap(store.owner)
+    var bank = CashBalanceEntry(); bank.account = "样本银行"; bank.amount = "15.19"; bank.note = "旧备注"
+    try store.saveCashBalances([bank], date: "2024-01-31", owner: owner)
+    store.assetMonth = "2024-02"
+    let old = store.balanceReview(owner: owner)
+    var rows = CashBalanceEntry.suggestions(from: old.lines, excluding: [])
+    XCTAssertEqual(rows.count, 1)
+    XCTAssertEqual(rows.first?.amount, "")
+    XCTAssertEqual(rows.first?.note, "")
+    XCTAssertEqual(rows.first?.removable, true)
+    XCTAssertTrue(CashBalanceEntry.suggestions(from: old.lines, excluding: rows).isEmpty)
+    XCTAssertTrue(CashBalanceEntry.suggestions(from: old.lines, excluding: [bank]).isEmpty)
+    XCTAssertThrowsError(try store.saveCashBalances(rows, date: "2024-02-29", owner: owner))
+    XCTAssertEqual(store.ledger.valuations.count, 1)
+    rows[0].amount = "11.25"
+    try store.saveCashBalances(rows, date: "2024-02-29", owner: owner)
+    XCTAssertEqual(store.assets.count, 1)
+    XCTAssertEqual(store.balanceReview(owner: owner).pendingCount, 0)
+    XCTAssertEqual(store.balanceReview(owner: owner).netChange, -394)
+    XCTAssertEqual(store.ledger.valuations.count, 2)
+  }
+
   @MainActor func testBatchCreatesAccountsAndUpdatesBalancesWithoutLosingHistoryOrBookScope() async throws {
     let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: folder) }

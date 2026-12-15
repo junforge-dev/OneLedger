@@ -4,7 +4,7 @@
 
 ## 运行
 
-使用 `artifacts/OneLedger-1.1.0-win-x64.zip` 或 `win-arm64.zip`，解压整个目录后双击 `OneLedger.exe`。发布包自带运行时，最低 Windows 10 2004 / Windows 11。可运行包内的 `安装到当前用户.cmd` 创建开始菜单快捷方式，无需管理员权限。
+使用 `artifacts/OneLedger-1.2.0-win-x64.zip` 或 `win-arm64.zip`，解压整个目录后双击 `OneLedger.exe`。发布包自带运行时，最低 Windows 10 2004 / Windows 11。可运行包内的 `安装到当前用户.cmd` 创建开始菜单快捷方式，无需管理员权限。
 
 **系统 OCR 需要 MSIX 安装版。** ZIP 便携版支持原图核对、手工填写和全部记账功能；[微软明确要求 OCR 桌面应用具备包身份](https://learn.microsoft.com/uwp/api/windows.media.ocr)。MSIX 安装版还需要 Windows 安装相应的中文 OCR 语言组件。
 
@@ -25,7 +25,7 @@ Mac / Linux 可以运行核心测试以及交叉编译（`EnableWindowsTargeting
 ```sh
 dotnet run --project Windows/OneLedger.Core.Tests
 dotnet build Windows/OneLedger.Windows -c Release
-dotnet publish Windows/OneLedger.Windows -c Release -r win-x64 --self-contained true -o Windows/artifacts/OneLedger-1.1.0-win-x64
+dotnet publish Windows/OneLedger.Windows -c Release -r win-x64 --self-contained true -o Windows/artifacts/OneLedger-1.2.0-win-x64
 ```
 
 `OneLedger.Core.Tests` 是可直接运行的回归测试程序，失败返回非零状态。测试数据全部为合成数据。`Compatibility/main.swift` 与 Mac `LedgerCore` 源码一起编译可重新生成 `.oneledger` 和金额预期，测试比较两端完整分期计划、已产生利息、累计收付、未结期次、余额及月度收益；还可以让 Swift 验证 Windows 再导出的备份：
@@ -51,7 +51,15 @@ dotnet run --project Windows/OneLedger.Core.Tests -- /tmp/windows-roundtrip.onel
 
 不传证书时只生成未签名 MSIX，不能直接安装。安装需使用目标 Windows 信任的签名证书；脚本不会创建证书、修改系统信任或开启开发者模式。签名并安装后，Windows OCR 才具有支持的包身份。本项目在 Release 里提供 ZIP 版。
 
-## 1.1.0 与当前 Mac 对齐
+## 1.2.0 余额核对
+
+- 个人和家庭总览提供待核对清单、跨账户搜索和净资产变动明细。个人账本可从清单补登记。
+- 以账本和资产类型分别判断是否沿用整组估值。未估值的流水及上月有余额、本月漏项的账户会提示核对。投资收益与编辑只用实际记录。
+- 批量登记现金可以补入上次非零账户。核对后再填金额。支持借贷归档、恢复、前段只收息后分期。已登记的借出本金在起息前也计入。
+- Windows 工作流实际解压 ZIP，在 x64 和 ARM64 原生运行，使用空账本和合成数据检查 26 个页面状态。已归档合同不计入历史月份的汇总。
+- 使用 `/tmp/oneledger-compatibility --refresh Windows/OneLedger.Core.Tests/Fixtures` 可以从同一份合成备份重新生成 Mac 预期值。
+
+## 1.1.0
 
 - 借入与借出的有日期期次到期后默认已还 / 已收，实际收付款优先；随借随还本金保持未结状态。
 - 个人借入支持一次性约定总利息；借出支持固定月息、部分还本和最后一期按天折算。

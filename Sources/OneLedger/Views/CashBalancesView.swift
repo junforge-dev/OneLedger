@@ -13,6 +13,11 @@ struct CashBalancesView: View {
   @State private var confirmsDelete = false
   private var filledCount: Int { entries.filter { !$0.isEmpty }.count }
   var body: some View {
+    let candidates = store.balanceReview(owner: store.owner).lines
+    let suggestions = CashBalanceEntry.suggestions(from: candidates, excluding: entries)
+    let prior = Dictionary(uniqueKeysWithValues: candidates.compactMap { row in
+      row.asset.kind == .cash && row.status.pending ? row.previous.map { (row.id, $0) } : nil
+    })
     let historyByAsset = Dictionary(grouping: store.ledger.valuations, by: \.asset)
     VStack(alignment: .leading, spacing: 16) {
       HStack {
@@ -24,6 +29,15 @@ struct CashBalancesView: View {
         LedgerDateField("余额日期", selection: $date, upperBound: Day.date(store.assetDate), showsLabel: false).frame(width: 200)
         Button("保存余额") { save() }.buttonStyle(LedgerButtonStyle(prominent: true))
           .disabled(filledCount == 0).keyboardShortcut("s", modifiers: .command)
+      }
+      if !suggestions.isEmpty {
+        HStack(spacing: 12) {
+          Button("补入上次账户 · \(suggestions.count)", systemImage: "plus.rectangle.on.rectangle") {
+            entries.insert(contentsOf: suggestions, at: entries.lastIndex { !$0.isEmpty }.map { $0 + 1 } ?? 0)
+            saved = ""; issue = ""
+          }.buttonStyle(LedgerButtonStyle())
+          Text("只补账户名称。核对并填写余额后再保存。").foregroundStyle(.secondary)
+        }
       }
       if !issue.isEmpty { Text(issue).font(.callout).foregroundStyle(.red) }
       VStack(spacing: 12) {
@@ -52,6 +66,16 @@ struct CashBalancesView: View {
               TextField("备注", text: entryBinding.note).frame(maxWidth: .infinity)
                 .accessibilityLabel("第 \(rowNumber(entry.id)) 行备注")
               rowMenu(entry)
+            }
+            if entry.removable, let reference = prior[entry.id] {
+              HStack(spacing: 10) {
+                Text(reference.date + " 余额 " + Money.format(reference.value))
+                  .foregroundStyle(.secondary).monospacedDigit()
+                if entry.amount.isEmpty {
+                  Button("余额未变，填入") { entryBinding.amount.wrappedValue = Money.input(reference.value) }
+                    .buttonStyle(.link)
+                }
+              }.font(.callout)
             }
             if let lastDate = entry.lastDate {
               let history = entry.assetID.flatMap { historyByAsset[$0] } ?? []
@@ -102,8 +126,8 @@ struct CashBalancesView: View {
   private func rowNumber(_ id: UUID) -> Int { (entries.firstIndex { $0.id == id } ?? 0) + 1 }
   private func rowMenu(_ entry: CashBalanceEntry) -> some View {
     RecordActions(label: "第 \(rowNumber(entry.id)) 行的更多操作", actions: [
-      RecordAction(title: entry.assetID == nil ? "移除此行" : "删除本月余额", icon: "trash", destructive: true) {
-        if let id = entry.assetID { deleting = id; confirmsDelete = true }
+      RecordAction(title: entry.removable ? "移除此行" : "删除本月余额", icon: entry.removable ? "minus.circle" : "trash", destructive: !entry.removable) {
+        if !entry.removable, let id = entry.assetID { deleting = id; confirmsDelete = true }
         else { entries.removeAll { $0.id == entry.id }; saved = "" }
       }
     ]).frame(width: 44)

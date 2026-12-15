@@ -9,13 +9,13 @@ public sealed record MonthlyInvestment(long Value, long? Cost, long? HoldingGain
 
 public sealed partial class Ledger
 {
-    public Totals Totals(Guid? owner, string date)
+    public Totals Totals(Guid? owner, string date) => Totals(owner, date, ReportedAssetValues(date));
+    private Totals Totals(Guid? owner, string date, Dictionary<Guid, Valuation> values)
     {
         long funds = 0, cash = 0, pension = 0, lent = 0, other = 0, debt = 0;
-        var index = new MonthlyValuationIndex(Valuations, date[..7], date);
         foreach (var asset in Assets.Where(a => owner is null || a.Owner == owner))
         {
-            var value = index.Values.GetValueOrDefault(asset.Id)?.Value ?? 0;
+            var value = values.GetValueOrDefault(asset.Id)?.Value ?? 0;
             switch (asset.Kind)
             {
                 case Kinds.Fund: funds += value; break;

@@ -23,6 +23,8 @@ public partial class MainWindow
     {
         if (kind == Kinds.Fund) { FundsPage(); return; }
         Heading(kind == Kinds.Fund ? "基金持仓" : kind == Kinds.Pension ? "个人养老金" : "现金与其他资产", "按月登记余额，未登记金额显示为未知。删除本月记录会保留其他月份的历史。");
+        if (kind is null) AddReviewNotice(Kinds.Cash, Kinds.Other, Kinds.Gold, Kinds.Debt);
+        else AddReviewNotice(kind);
         var selected = Ledger.Assets.Where(a => a.Owner == owner && (kind is null ? a.Kind != Kinds.Fund && a.Kind != Kinds.Pension : a.Kind == kind)).OrderBy(a => a.Name).ToArray();
         var rows = selected.Select(a => new AssetItem(a, Ledger.InMonth(a.Id, month))).ToArray();
         var table = AssetTable(rows);

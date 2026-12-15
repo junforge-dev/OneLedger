@@ -26,6 +26,11 @@ switch ($Action) {
             $env:ONELEDGER_DATA_DIR = $smokeRoot
             $fixture = Join-Path $projectRoot 'OneLedger.Core.Tests/Fixtures/mac.oneledger'
             Invoke-DotNet run --project $appProject -c Release -- --smoke-test --smoke-fixture $fixture
+            if ($env:GITHUB_ACTIONS -eq 'true') {
+                $screens = Join-Path $projectRoot 'artifacts/screens'
+                New-Item -ItemType Directory -Force -Path $screens | Out-Null
+                Copy-Item (Join-Path $smokeRoot 'smoke-populated-*.png') $screens
+            }
             Write-Host "Windows UI smoke test passed. Captures: $smokeRoot"
         } finally {
             if ($null -eq $previousDataDirectory) { Remove-Item Env:ONELEDGER_DATA_DIR -ErrorAction SilentlyContinue }
@@ -34,7 +39,7 @@ switch ($Action) {
     }
     'Package' {
         if (-not $SkipTests) { Invoke-DotNet run --project $testProject -c Release }
-        $packageName = "OneLedger-1.1.0-$Runtime"
+        $packageName = "OneLedger-1.2.0-$Runtime"
         $artifacts = Join-Path $projectRoot 'artifacts'
         $output = Join-Path $artifacts $packageName
         # Unique staging avoids stale files from an earlier runtime or SDK.

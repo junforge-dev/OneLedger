@@ -18,6 +18,24 @@ struct CashBalanceEntry: Identifiable, Equatable {
     note = valuation?.userNote ?? ""
     lastDate = valuation?.date
   }
+  var removable: Bool { lastDate == nil }
+
+  static func suggestions(from lines: [BalanceReview.Line], excluding rows: [Self]) -> [Self] {
+    let ids = Set(rows.compactMap(\.assetID))
+    let names = Set(rows.map { row in
+      let name = row.name.trimmingCharacters(in: .whitespacesAndNewlines)
+      return row.account.trimmingCharacters(in: .whitespacesAndNewlines)
+        + "|" + Asset.normalized(name.isEmpty ? "余额" : name)
+    })
+    return lines.compactMap { item in
+      let asset = item.asset
+      guard item.status.pending, asset.kind == .cash, (item.previous?.value ?? 0) > 0,
+        !ids.contains(asset.id), !names.contains(asset.account + "|" + Asset.normalized(asset.name))
+      else { return nil }
+      return CashBalanceEntry(asset: asset)
+    }
+  }
+
   var isEmpty: Bool { [account, name, amount, note].allSatisfy { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } }
 }
 

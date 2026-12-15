@@ -23,6 +23,8 @@ public sealed class LoanSnapshot
     public (long Principal, long Interest) Balance { get; }
     public LoanSnapshot(Loan loan, string date)
     {
+        // Archived histories keep their original contract and freeze at the archive date.
+        if (loan.ArchivedOn is { } archivedOn) date = Day.Min(date, archivedOn);
         Loan = loan; Date = date; Schedule = loan.Schedule(date); Payments = loan.EffectivePayments(date, Schedule);
         paid = Payments.ToLookup(p => p.Installment);
         PaidPrincipal = Payments.Sum(p => p.Principal); PaidInterest = Payments.Sum(p => p.Interest);
@@ -31,7 +33,7 @@ public sealed class LoanSnapshot
             var left = Outstanding(row);
             return new PendingInstallment(row, loan.DueDate(row), left.Principal, left.Interest, loan.IsOnDemand && (!loan.MonthlyOnDemand || row.Number == 0));
         }).Where(p => p.Total > 0).OrderBy(p => p.Date, StringComparer.Ordinal).ThenBy(p => p.Installment.Number).ToArray();
-        if (string.CompareOrdinal(loan.Start, date) > 0) { Balance = (0, 0); return; }
+        if (string.CompareOrdinal(loan.Start, date) > 0) { Balance = (loan.Direction == Kinds.Lent ? loan.Principal : 0, 0); return; }
         var balanceRows = loan.MonthlyOnDemand ? loan.MonthlySchedule(date, date) : Schedule;
         var remaining = balanceRows.Select(Outstanding).ToArray();
         var interest = remaining.Sum(p => p.Interest);

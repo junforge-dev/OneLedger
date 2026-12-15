@@ -16,7 +16,14 @@ import LedgerCore
     reported = (date, values)
     return values
   }
-  func invalidate() { entry = nil; reported = nil }
+  private var review: (owner: UUID?, value: BalanceReview)?
+  func balances(ledger: Ledger, owner: UUID?, on date: String) -> BalanceReview {
+    if let review, review.owner == owner, review.value.date == date { return review.value }
+    let result = ledger.balanceReview(owner: owner, on: date)
+    review = (owner, result)
+    return result
+  }
+  func invalidate() { entry = nil; reported = nil; review = nil }
 }
 
 extension LedgerStore {
@@ -28,6 +35,10 @@ extension LedgerStore {
 }
 
 extension LedgerStore {
+  func balanceReview(owner: UUID?) -> BalanceReview {
+    assetCache.balances(ledger: ledger, owner: owner, on: assetDate)
+  }
+
   var reportedValues: [UUID: Valuation] {
     assetCache.report(ledger: ledger, on: assetDate)
   }

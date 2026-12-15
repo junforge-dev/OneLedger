@@ -30,6 +30,12 @@ public sealed record Installment(int Number, string Date, long Principal, long I
 {
     public long Total => Principal + Interest;
 }
+public sealed class IntroductoryInterest : Extensible
+{
+    [JsonRequired] public int Months { get; set; }
+    [JsonRequired] public decimal AnnualRate { get; set; }
+}
+
 public sealed class Loan : Extensible
 {
     [JsonRequired] public Guid Id { get; set; } = Guid.NewGuid();
@@ -44,6 +50,10 @@ public sealed class Loan : Extensible
     [JsonRequired] public string FirstDue { get; set; } = Day.AddMonths(Day.Today, 1);
     [JsonRequired] public string Note { get; set; } = "";
     [JsonRequired] public List<Payment> Payments { get; set; } = [];
+    public string? ArchivedOn { get; set; }
+    public IntroductoryInterest? IntroductoryInterest { get; set; }
+    [JsonIgnore] public bool IsArchived => ArchivedOn is not null;
+    public bool RecognizesPrincipal(string date) => !IsArchived && (Direction == Kinds.Lent || string.CompareOrdinal(date, Start) >= 0);
     public List<string>? AttachmentSources { get; set; }
     public List<LentReceipt>? Receipts { get; set; }
     public CreditCardInstallment? CreditCard { get; set; }
@@ -65,20 +75,28 @@ public sealed class Loan : Extensible
                 card.FeeUpfront ? (i == 1 ? card.TotalFee : 0) : i == Months ? card.TotalFee - card.TotalFee / Months * (Months - 1) : card.TotalFee / Months)).ToArray();
         if (MonthlyOnDemand) return MonthlySchedule(date);
         if (Method == Kinds.LumpSum) return [SingleSettlement(date)];
+        var interestMonths = IntroductoryInterest?.Months ?? 0;
+        if (interestMonths < 0 || interestMonths >= Months) return [];
+        var repaymentMonths = Months - interestMonths;
         var rate = AnnualRate / 1200m;
         var growth = 1m;
         // Only the ratio is needed; using the inverse avoids decimal overflow for 100% / 360 months.
-        for (var i = 0; i < Months; i++) growth /= 1 + rate;
-        var fixedAmount = rate == 0 ? Money.Round((decimal)Principal / Months) : Money.Round(Principal * rate / (1 - growth));
+        for (var i = 0; i < repaymentMonths; i++) growth /= 1 + rate;
+        var fixedAmount = rate == 0 ? Money.Round((decimal)Principal / repaymentMonths) : Money.Round(Principal * rate / (1 - growth));
         var remaining = Principal;
         var result = new List<Installment>();
         for (var i = 1; i <= Months; i++)
         {
+            if (IntroductoryInterest is { } phase && i <= phase.Months)
+            {
+                result.Add(new(i, Day.AddMonths(FirstDue, i - 1), 0, Money.Round(Principal * phase.AnnualRate / 1200m)));
+                continue;
+            }
             var interest = Money.Round((Method == Kinds.InterestOnly ? Principal : remaining) * rate);
             var principal = i == Months ? remaining : Method switch
             {
                 Kinds.InterestOnly => 0,
-                Kinds.Principal => Math.Min(remaining, Money.Round((decimal)Principal / Months)),
+                Kinds.Principal => Math.Min(remaining, Money.Round((decimal)Principal / repaymentMonths)),
                 _ => Math.Min(remaining, Math.Max(0, fixedAmount - interest))
             };
             remaining -= principal;
@@ -165,7 +183,7 @@ public sealed class Loan : Extensible
         }
         return result;
     }
-    public long Remaining(string date) => string.CompareOrdinal(date, Start) < 0 ? 0 : Principal - EffectivePayments(date).Sum(p => p.Principal);
+    public long Remaining(string date) => !RecognizesPrincipal(date) ? 0 : Principal - EffectivePayments(date).Sum(p => p.Principal);
     public (long Principal, long Interest) Outstanding(Installment row, string date)
     {
         var paid = EffectivePayments(date).Where(p => p.Installment == row.Number).ToArray();
@@ -175,6 +193,13 @@ public sealed class Loan : Extensible
     {
         Check.That(Id != Guid.Empty && !string.IsNullOrWhiteSpace(Person) && (Direction == Kinds.Lent || Direction == Kinds.Borrowed) && Kinds.Methods.Contains(Method), "借贷名称或类型无效");
         Check.That(Principal is > 0 and <= Money.Limit && AnnualRate is >= 0 and <= 100 && decimal.Round(AnnualRate, 6) == AnnualRate && Months is >= 1 and <= 360, "请核对本金、年利率（最多六位小数）和期数");
+        Check.That(ArchivedOn is null || Day.Valid(ArchivedOn), "归档日期无效");
+        if (IntroductoryInterest is { } phase)
+            Check.That(Direction == Kinds.Lent && (Method == Kinds.Annuity || Method == Kinds.Principal) &&
+                OnDemand != true && CreditCard is null && FixedMonthlyInterest is null && AgreedInterest is null &&
+                phase.Months > 0 && phase.Months < Months && phase.AnnualRate is >= 0 and <= 100 &&
+                decimal.Round(phase.AnnualRate, 6) == phase.AnnualRate,
+                "先收息后分期仅适用于借出的等额本金或等额本息。两段至少各 1 期，前段年利率为 0 至 100，最多六位小数。");
         Check.That(Day.Valid(Start) && Day.Valid(FirstDue) && ((IsOnDemand && Method == Kinds.LumpSum) || string.CompareOrdinal(FirstDue, Start) > 0), "首期日期须晚于起息日");
         Check.That(OnDemand != true || (IsOnDemand && CreditCard is null), "随借随还只支持先息后本或一次性本息");
         Check.That(PersonalBorrowing != true || (Direction == Kinds.Borrowed && CreditCard is null), "个人借入不能同时记录为机构分期");

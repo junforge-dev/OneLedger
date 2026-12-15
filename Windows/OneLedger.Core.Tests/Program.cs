@@ -18,7 +18,89 @@ Test("Money parses cents without floating-point drift", () => { Equal(Money.Pars
 Test("Money rejects malformed and overflowing input", () => { foreach (var text in new[] { "1.001", "1元", "1e3", "NaN", "", "1000000000001", "1.2.3" }) Throws(() => Money.Parse(text)); });
 Test("Unknown cost remains unknown", () => { Equal(Money.Principal(100, null), null); Equal(Money.Principal(100, 110), null); Equal(Money.Principal(100, -10), 110L); });
 Test("Calendar handles leap day and month boundaries", () => { Equal(Day.AddMonths("2024-01-31", 1), "2024-02-29"); Equal(Day.MonthEnd("2024-02"), "2024-02-29"); True(!Day.Valid("2026-02-29")); True(!Day.Valid("2026-2-01")); });
-Test("Monthly balances never inherit prior month", () => { var l = Book(); var a = Fund(l); l.Put(new() { Asset = a.Id, Date = "2026-07-31", Value = 10000 }); Equal(l.Totals(null, "2026-08-31").Assets, 0); Equal(l.Totals(null, "2026-07-31").Assets, 10000); });
+Test("Carried totals never create monthly valuations", () =>
+{
+    var ledger = Book(); var fund = Fund(ledger);
+    ledger.Put(new() { Asset = fund.Id, Date = "2024-02-29", Value = 10000 });
+    Equal(ledger.Totals(null, "2024-04-30").Assets, 10000L);
+    Equal(ledger.Review(null, "2024-04-30").Lines.Single().Current!.Date, "2024-02-29");
+    True(ledger.InMonth(fund.Id, "2024-04") is null);
+    Equal(ledger.Month("2024-04", null).Value, 0L);
+    Equal(ledger.Valuations.Count, 1);
+});
+Test("Review separates partial updates, zero and household members", () =>
+{
+    var l = Book(); l.People.Add(new() { Name = "另一本" });
+    var a = Fund(l, "甲"); var b = Fund(l, "乙"); var c = Fund(l, "丙"); c.Owner = l.People[1].Id;
+    l.Put(new() { Asset = a.Id, Date = "2024-02-29", Value = 10 });
+    l.Put(new() { Asset = b.Id, Date = "2024-02-29", Value = 20 });
+    l.Put(new() { Asset = c.Id, Date = "2024-02-29", Value = 25 });
+    l.Put(new() { Asset = a.Id, Date = "2024-03-02", Value = 14 });
+    l.Put(new() { Asset = b.Id, Date = "2024-03-21", Value = 0 });
+    var all = l.Review(null, "2024-03-20");
+    Equal(all.PreviousDate, "2024-02-29"); Equal(all.PendingCount, 2); Equal(all.NetChange, -16L);
+    Equal(all.Current.Net, 39L); Equal(all.Lines[0].Status, BalanceStatus.Missing);
+    Equal(all.Lines.Single(row => row.Asset.Id == c.Id).Status, BalanceStatus.Carried);
+    var mine = l.Review(a.Owner, "2024-03-21");
+    Equal(mine.PendingCount, 0); Equal(mine.Lines.Count, 2); Equal(mine.Current.Net, 14L);
+    Equal(mine.Lines.Single(row => row.Asset.Id == b.Id).Status, BalanceStatus.Cleared);
+});
+Test("Debt is never carried and contributes the opposite sign", () =>
+{
+    var l = Book(); var cash = Fund(l); cash.Kind = Kinds.Cash;
+    var debt = Fund(l, "信用卡"); debt.Kind = Kinds.Debt;
+    l.Put(new() { Asset = cash.Id, Date = "2024-02-29", Value = 10000 });
+    l.Put(new() { Asset = debt.Id, Date = "2024-02-29", Value = 7000 });
+    l.Put(new() { Asset = cash.Id, Date = "2024-03-02", Value = 12000 });
+    var review = l.Review(null, "2024-03-15");
+    Equal(review.Current.Debt, 0L); Equal(review.Changes.Last().Impact, 7000L);
+    Equal(review.NetChange, 9000L); Equal(review.Changes.Sum(c => c.Impact), 9000L);
+});
+Test("Flows with no valuation are visible but no baseline produces no change", () =>
+{
+    var l = Book(); var a = Fund(l);
+    l.Flows.Add(new() { Asset = a.Id, Date = "2024-01-15", Kind = "申购", Amount = 123 });
+    Equal(l.Review(null, "2024-01-14").Lines.Count, 0);
+    var pending = l.Review(null, "2024-01-16");
+    Equal(pending.NetChange, null); Equal(pending.Lines.Single().Status, BalanceStatus.Activity);
+});
+Test("Cash suggestions never transfer old notes or silently create balances", () =>
+{
+    var l = Book(); var a = Fund(l, "存款"); a.Kind = Kinds.Cash;
+    l.Put(new() { Asset = a.Id, Date = "2024-01-31", Value = 1519, Note = "旧备注" });
+    var rows = l.CashSuggestions(a.Owner, "2024-02-29", []);
+    var entry = rows.Single(); Equal(entry.Amount, ""); Equal(entry.Note, ""); Equal(entry.PreviousAmount, 1519L);
+    Equal(l.CashSuggestions(a.Owner, "2024-02-29", rows).Length, 0);
+    Equal(l.CashSuggestions(a.Owner, "2024-02-29", [new() { Account = a.Account, Name = a.Name }]).Length, 0);
+    Throws(() => l.ApplyCashBalances(rows, a.Owner, "2024-02-29")); Equal(l.Valuations.Count, 1);
+    entry.Amount = "11.25"; l.ApplyCashBalances(rows, a.Owner, "2024-02-29");
+    Equal(l.Assets.Count, 1); Equal(l.Review(a.Owner, "2024-02-29").NetChange, -394L);
+});
+Test("Archive round-trip freezes history, excludes principal, and can be reversed", () =>
+{
+    var l = Book(); var loan = Borrowed(); loan.Owner = l.People[0].Id; l.Loans.Add(loan);
+    var reference = new LoanSnapshot(loan, "2026-02-10");
+    loan.ArchivedOn = "2026-02-10"; l.Validate();
+    var restored = LedgerJson.Clone(l);
+    var archived = restored.Loans.Single();
+    True(archived.IsArchived); Equal(restored.Totals(null, "2026-01-11").Debt, 0L);
+    var frozen = new LoanSnapshot(archived, "2027-11-01");
+    Equal(frozen.Balance, reference.Balance); Equal(frozen.PaidTotal, reference.PaidTotal);
+    archived.ArchivedOn = null; Equal(restored.Totals(null, "2026-01-11").Debt, loan.Principal);
+    archived.ArchivedOn = "not-a-date"; Throws(() => restored.Validate());
+});
+Test("Staged loan preserves cents and separates principal recognition from interest", () =>
+{
+    var loan = Borrowed(); loan.Direction = Kinds.Lent; loan.Principal = 120000; loan.Months = 5;
+    loan.IntroductoryInterest = new() { Months = 2, AnnualRate = 6 }; loan.Validate();
+    var rows = LedgerJson.Clone(loan).Schedule();
+    Equal(rows[0].Principal, 0L); Equal(rows[0].Interest, 600L);
+    Equal(rows[1].Principal, 0L); Equal(rows[2].Principal, 40000L);
+    Equal(rows[2].Interest, 1200L); Equal(rows.Sum(r => r.Principal), loan.Principal);
+    Equal(new LoanSnapshot(loan, "2025-12-10").Balance, (120000L, 0L));
+    loan.Method = Kinds.Annuity; Equal(loan.Schedule().Sum(r => r.Principal), 120000L);
+    loan.IntroductoryInterest.Months = 5; Throws(() => loan.Validate());
+});
 Test("Deleting a month preserves older valuations and flows", () => { var l = Book(); var a = Fund(l); l.Put(new() { Asset = a.Id, Date = "2026-07-31", Value = 100 }); l.Put(new() { Asset = a.Id, Date = "2026-08-31", Value = 200 }); l.Flows.Add(new() { Asset = a.Id, Date = "2026-08-02", Amount = 100 }); l.DeleteMonth(a.Id, "2026-08"); Equal(l.Valuations.Count, 1); Equal(l.Flows.Count, 1); });
 Test("Monthly profit requires snapshots and explicit confirmation", () =>
 {

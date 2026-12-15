@@ -23,8 +23,10 @@ public struct MonthlyInvestment {
 }
 extension Ledger {
   public func totals(owner: UUID? = nil, on date: String = Day.today) -> Totals {
+    totals(owner: owner, on: date, values: reportedAssetValues(on: date))
+  }
+  func totals(owner: UUID?, on date: String, values: [UUID: Valuation]) -> Totals {
     var t = Totals()
-    let values = reportedAssetValues(on: date)
     for a in assets where owner == nil || a.owner == owner {
       guard let v = values[a.id] else { continue }
       switch a.kind {

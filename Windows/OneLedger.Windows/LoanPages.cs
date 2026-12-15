@@ -14,9 +14,10 @@ internal sealed record LoanItem(Loan Loan, string On)
     public string Remaining => Money.Format(Snapshot.Balance.Principal);
     public string Paid => Money.Format(Snapshot.PaidTotal);
     public string Kind => Loan.IsPersonalBorrowing ? "个人借入" : Loan.CreditCard is not null ? "信用卡分期" : Loan.Direction == Kinds.Lent ? "借出" : "机构贷款";
-    public string Method => Loan.CreditCard is not null ? "信用卡分期" : Loan.IsOnDemand ? Loan.Method + " · 随借随还" : Loan.Method;
-    public string Rate => Loan.FixedMonthlyInterest is { } monthly ? Money.Format(monthly) + "/月" : Loan.AgreedInterest is { } agreed ? "约定 " + Money.Format(agreed) : Loan.AnnualRate.ToString("0.######", CultureInfo.InvariantCulture) + "%";
+    public string Method => Loan.IntroductoryInterest is { } phase ? $"前{phase.Months}期只收息 · {Loan.Method}" : Loan.CreditCard is not null ? "信用卡分期" : Loan.IsOnDemand ? Loan.Method + " · 随借随还" : Loan.Method;
+    public string Rate => Loan.IntroductoryInterest is { } phase ? $"{phase.AnnualRate:0.######}% → {Loan.AnnualRate:0.######}%" : Loan.FixedMonthlyInterest is { } monthly ? Money.Format(monthly) + "/月" : Loan.AgreedInterest is { } agreed ? "约定 " + Money.Format(agreed) : Loan.AnnualRate.ToString("0.######", CultureInfo.InvariantCulture) + "%";
     public string Start => Loan.Start;
+    public string? ArchivedOn => Loan.ArchivedOn;
 }
 internal sealed record DueItem(LoanSnapshot Snapshot, Installment Row)
 {
@@ -35,7 +36,7 @@ public partial class MainWindow
     private void LoansPage(string direction)
     {
         Heading(direction, direction == Kinds.Lent ? "逐笔管理借出本金、利息、实收和延期。已到期未人工标注的期次沿用 Mac 的默认已收规则。" : "逐笔管理负债与还款计划，未发生的利息不计入本金负债。");
-        var records = Ledger.Loans.Where(l => l.Owner == owner && l.Direction == direction).OrderByDescending(l => l.Start).ToArray();
+        var records = Ledger.Loans.Where(l => l.Owner == owner && !l.IsArchived && l.Direction == direction).OrderByDescending(l => l.Start).ToArray();
         var items = records.Select(l => new LoanItem(l, End)).ToArray();
         PageContent.Children.Add(Ui.Card("截至 " + End + " 的未结本金", Ui.Text(Money.Format(items.Sum(i => i.Snapshot.Balance.Principal)), 32, Ui.Accent), Ui.Text(records.Length + " 笔记录", 13, Ui.Muted)));
         var table = Ui.Table(items, ("往来人 / 机构", "Person", 0), ("本金", "Principal", 130), ("未结本金", "Remaining", 130), ("方式", "Method", 165), ("利息约定", "Rate", 135), ("起息日", "Start", 105));
@@ -61,27 +62,47 @@ public partial class MainWindow
                         }))));
             }
         }
-        var counterparties = items.Where(i => string.CompareOrdinal(i.Loan.Start, End) <= 0).GroupBy(i => i.Person.Trim()).Select(g => new {
+        var counterparties = items.Where(i => i.Loan.RecognizesPrincipal(End)).GroupBy(i => i.Person.Trim()).Select(g => new {
             Person = g.Key, Principal = Money.Format(g.Sum(i => i.Snapshot.Balance.Principal)),
             Interest = Money.Format(g.Sum(i => i.Snapshot.Balance.Interest)), PaidPrincipal = Money.Format(g.Sum(i => i.Snapshot.PaidPrincipal)),
             PaidInterest = Money.Format(g.Sum(i => i.Snapshot.PaidInterest)), Paid = Money.Format(g.Sum(i => i.Snapshot.PaidTotal)) }).ToArray();
         if (counterparties.Length > 0) PageContent.Children.Add(Ui.Card("往来对象累计", Ui.Table(counterparties, ("往来人", "Person", 0), ("未结本金", "Principal", 125), (direction == Kinds.Lent ? "已产生未收利息" : "待结利息", "Interest", 135), ("已收付本金", "PaidPrincipal", 125), ("已收付利息", "PaidInterest", 125), ("累计收付", "Paid", 125))));
-        PageContent.Children.Add(Ui.Card("借贷记录", table, Ui.Row(Ui.Button("查看详情与收付", () => LoanDetails(Ui.Selected<LoanItem>(table).Loan.Id)), Ui.Button("编辑合同", () => EditLoan(direction, Ui.Selected<LoanItem>(table).Loan)), Ui.Button("删除记录", () =>
+        PageContent.Children.Add(Ui.Card("借贷记录", table, Ui.Row(Ui.Button("查看详情与收付", () => LoanDetails(Ui.Selected<LoanItem>(table).Loan.Id)), Ui.Button("编辑合同", () => EditLoan(direction, Ui.Selected<LoanItem>(table).Loan)), Ui.Button("归档", () => SetArchived(Ui.Selected<LoanItem>(table).Loan, true)), Ui.Button("删除记录", () =>
         {
             var loan = Ui.Selected<LoanItem>(table).Loan;
             if (!Ui.Confirm(this, $"删除与“{loan.Person}”的整笔借贷及收付款历史？")) return;
             store.Update(l => l.Loans.RemoveAll(x => x.Id == loan.Id)); Refresh();
         }))));
         table.MouseDoubleClick += (_, e) => { if (table.SelectedItem is LoanItem item && e.OriginalSource is DependencyObject source && FindRow(source)) Ui.Safe(() => LoanDetails(item.Loan.Id)); };
+        var history = Ledger.Loans.Where(l => l.Owner == owner && l.Direction == direction && l.IsArchived)
+            .OrderByDescending(l => l.ArchivedOn).Select(l => new LoanItem(l, Day.Today)).ToArray();
+        if (history.Length > 0)
+        {
+            var archived = Ui.Table(history, ("往来人 / 机构", "Person", 0), ("本金", "Principal", 140),
+                ("归档时未结本金", "Remaining", 155), ("起息日", "Start", 128), ("归档日", "ArchivedOn", 128));
+            PageContent.Children.Add(Ui.Card($"已归档 · {history.Length} 笔",
+                Ui.Text("归档保留合同、附件与收付历史。所有月份的汇总和计划均排除这些记录。", 13, Ui.Muted),
+                archived, Ui.Row(Ui.Button("恢复记录", () => SetArchived(Ui.Selected<LoanItem>(archived).Loan, false)))));
+        }
+    }
+    private void SetArchived(Loan loan, bool archive)
+    {
+        var prompt = archive ? $"归档与“{loan.Person}”的这笔借贷？所有月份的汇总和计划将排除这笔记录。历史保留，可随时恢复。"
+            : $"恢复与“{loan.Person}”的这笔借贷？将按照原合同及实际收付重新计算各月余额与计划。";
+        if (!Ui.Confirm(this, prompt)) return;
+        store.Update(l => l.Loans.Single(x => x.Id == loan.Id).ArchivedOn = archive ? Day.Today : null);
+        Refresh();
     }
     private void EditLoan(string direction, Loan? existing = null, bool personal = false)
     {
         var form = new FormDialog(this, existing is null ? "新增" + direction : "编辑" + direction);
         var person = form.Field("往来人 / 机构", existing?.Person ?? "");
         var principal = form.Field("借贷本金（元）", Money.Input(existing?.Principal));
-        var rate = form.Field("年利率（%，最多六位小数）", (existing?.AnnualRate ?? 0).ToString(CultureInfo.InvariantCulture));
+        var rate = form.Field(direction == Kinds.Lent ? "年利率（%，分段时为后段年利率）" : "年利率（%，最多六位小数）", (existing?.AnnualRate ?? 0).ToString(CultureInfo.InvariantCulture));
         var method = form.Choice("还款方式", Kinds.Methods, existing?.Method ?? (personal ? Kinds.LumpSum : Kinds.InterestOnly));
-        var months = form.Field("期数（1–360）", (existing?.Months ?? 12).ToString());
+        var months = form.Field("总期数（1–360）", (existing?.Months ?? 12).ToString());
+        var initialMonths = direction == Kinds.Lent ? form.Field("前段只收息期数（可选，后段等额本金或等额本息）", existing?.IntroductoryInterest?.Months.ToString() ?? "") : null;
+        var initialRate = direction == Kinds.Lent ? form.Field("前段年利率（%，不分段请留空）", existing?.IntroductoryInterest?.AnnualRate.ToString(CultureInfo.InvariantCulture) ?? "") : null;
         var start = form.Date("起息日期", existing?.Start ?? Day.Today);
         var due = form.Date("首期日期 / 一次性结清日期", existing?.FirstDue ?? Day.AddMonths(Day.Today, 1));
         var demand = form.Toggle("随借随还（支持先息后本或一次性本息）", existing?.IsOnDemand ?? personal);
@@ -102,6 +123,14 @@ public partial class MainWindow
             loan.CreditCard = string.IsNullOrWhiteSpace(fee?.Text) ? null : new() { TotalFee = Money.Parse(fee.Text), FeeUpfront = upfront?.IsChecked == true };
             loan.PersonalBorrowing = personalToggle?.IsChecked == true;
             loan.AgreedInterest = Money.Optional(agreed?.Text ?? ""); loan.FixedMonthlyInterest = Money.Optional(monthly?.Text ?? "");
+            if (!string.IsNullOrWhiteSpace(initialMonths?.Text) || !string.IsNullOrWhiteSpace(initialRate?.Text))
+            {
+                if (!int.TryParse(initialMonths?.Text, out var term) ||
+                    !decimal.TryParse(initialRate?.Text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var initial))
+                    throw new InvalidDataException("请同时填写前段只收息期数和前段年利率，或同时留空。");
+                loan.IntroductoryInterest = new() { Months = term, AnnualRate = initial };
+            }
+            else loan.IntroductoryInterest = null;
             if (loan.AgreedInterest is not null || loan.FixedMonthlyInterest is not null) loan.AnnualRate = 0;
             store.Update(l => { l.Loans.RemoveAll(x => x.Id == loan.Id); l.Loans.Add(loan); });
         });
@@ -201,7 +230,7 @@ public partial class MainWindow
         void Render()
         {
             var until = range.SelectedIndex == 2 ? "9999-12-31" : Day.MonthEnd(Day.AddMonths(Day.Today[..7] + "-01", range.SelectedIndex == 0 ? 1 : 11)[..7]);
-            table.ItemsSource = Ledger.Loans.Where(l => l.Owner == owner && l.Direction == direction && string.CompareOrdinal(l.Start, Day.Today) <= 0).SelectMany(l => { var snapshot = new LoanSnapshot(l, Day.Today); return snapshot.Pending.Where(r => !r.Unscheduled).Select(r => new DueItem(snapshot, r.Installment)); }).Where(r => string.CompareOrdinal(r.Date, until) <= 0 && r.Snapshot.Outstanding(r.Row) != (0L, 0L)).OrderBy(r => r.Date).ToArray();
+            table.ItemsSource = Ledger.Loans.Where(l => l.Owner == owner && l.Direction == direction && l.RecognizesPrincipal(Day.Today)).SelectMany(l => { var snapshot = new LoanSnapshot(l, Day.Today); return snapshot.Pending.Where(r => !r.Unscheduled).Select(r => new DueItem(snapshot, r.Installment)); }).Where(r => string.CompareOrdinal(r.Date, until) <= 0 && r.Snapshot.Outstanding(r.Row) != (0L, 0L)).OrderBy(r => r.Date).ToArray();
         }
         range.SelectionChanged += (_, _) => Render(); Render(); window.ShowDialog();
     }

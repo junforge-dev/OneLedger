@@ -94,9 +94,12 @@ public partial class MainWindow : Window
     }
     private void OverviewPage(bool family)
     {
-        Heading(family ? "家庭总览" : "资产总览", month + " · 仅汇总所选月份登记的资产，借贷按该月截止日核算。");
-        var scope = family ? (Guid?)null : owner; var totals = Ledger.Totals(scope, End);
-        PageContent.Children.Add(Ui.Card("所选月净资产", Ui.Text(Money.Format(totals.Net), 38, Ui.Accent), Ui.Text($"资产  {Money.Format(totals.Assets)}          负债  {Money.Format(totals.Debt)}", 14, Ui.Muted)));
+        Heading(family ? "家庭总览" : "资产总览", month + " · 未登记的资产类别按账本沿用最近整组估值。负债余额不跨月沿用。");
+        var scope = family ? (Guid?)null : owner; var review = Ledger.Review(scope, End); var totals = review.Current;
+        var change = review.NetChange is { } net ? "较上月末 " + SignedBalance(net) : "暂无上月末余额";
+        var reviewAction = review.PendingCount == 0 ? "余额核对" : $"待核对 {review.PendingCount} 项";
+        PageContent.Children.Add(Ui.Card("所选月净资产", Ui.Text(Money.Format(totals.Net), 38, Ui.Accent), Ui.Text($"资产  {Money.Format(totals.Assets)}          负债  {Money.Format(totals.Debt)}", 14, Ui.Muted),
+            Ui.Row(Ui.Button(reviewAction, () => OpenReview(family)), Ui.Text(change, 14, Ui.Muted))));
         if (!family) PageContent.Children.Add(Ui.Row(Ui.Button("登记基金", () => EditAsset(Kinds.Fund), true), Ui.Button("登记现金", () => EditAsset(Kinds.Cash)), Ui.Button("导入基金截图", ImportScreenshots), Ui.Button("登记借贷", () => Navigate("lent"))));
         var slices = new[] { ("基金", totals.Funds), ("现金与存款", totals.Cash), ("养老金", totals.Pension), ("借出本金", totals.Lent), ("其他资产", totals.Other) };
         var composition = new StackPanel();
@@ -107,7 +110,7 @@ public partial class MainWindow : Window
         }
         PageContent.Children.Add(Ui.Card("资产构成", composition));
         var trend = Enumerable.Range(-11, 12).Select(offset => Day.AddMonths(month + "-01", offset)[..7]).Select(m => (m, Ledger.Totals(scope, Day.Min(Day.MonthEnd(m), Day.Today)).Net)).ToArray();
-        PageContent.Children.Add(Ui.Card("近 12 个月净资产", new TrendChart(trend), Ui.Text("没有登记的月份不沿用上月资产；悬停查看月度金额。", 12, Ui.Muted)));
+        PageContent.Children.Add(Ui.Card("近 12 个月净资产", new TrendChart(trend), Ui.Text("含沿用估值。悬停可查看月度金额。", 12, Ui.Muted)));
         if (family)
         {
             var rows = Ledger.People.Select(p => { var t = Ledger.Totals(p.Id, End); return new { p.Id, p.Name, Assets = Money.Format(t.Assets), Debt = Money.Format(t.Debt), Net = Money.Format(t.Net) }; }).ToArray();
@@ -116,7 +119,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            var rows = Ledger.Loans.Where(l => l.Owner == owner && string.CompareOrdinal(l.Start, End) <= 0).Select(l => new LoanSnapshot(l, End)).GroupBy(s => s.Loan.Person.Trim()).Select(g => new {
+            var rows = Ledger.Loans.Where(l => l.Owner == owner && l.RecognizesPrincipal(End)).Select(l => new LoanSnapshot(l, End)).GroupBy(s => s.Loan.Person.Trim()).Select(g => new {
                 Name = g.Key, Lent = Money.Format(g.Where(s => s.Loan.Direction == Kinds.Lent).Sum(s => s.Balance.Principal)),
                 Interest = Money.Format(g.Where(s => s.Loan.Direction == Kinds.Lent).Sum(s => s.Balance.Interest)),
                 Borrowed = Money.Format(g.Where(s => s.Loan.Direction == Kinds.Borrowed).Sum(s => s.Balance.Principal)),
@@ -148,7 +151,7 @@ public partial class MainWindow : Window
         PageContent.Children.Add(Ui.Card("账本", Ui.Text(Ledger.People.Single(p => p.Id == owner).Name, 18), Ui.Row(Ui.Button("重命名当前账本", () => EditBook(Ledger.People.Single(p => p.Id == owner))), Ui.Button("新建账本", () => EditBook(null)))));
         PageContent.Children.Add(Ui.Card("基金分类", Ui.Text(string.Join(" · ", Ledger.Categories), 13, Ui.Muted), Ui.Button("管理分类", EditCategories)));
         PageContent.Children.Add(Ui.Card("数据目录", Ui.Text(store.Folder, 13, Ui.Muted), Ui.Button("打开数据目录", () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(store.Folder) { UseShellExecute = true }))));
-        PageContent.Children.Add(Ui.Card("关于 OneLedger", Ui.Text("Windows 原生版 1.1.0 · 截图核对 · 自动保存"), Ui.Text("便携版可对照原图手工核对；MSIX 安装版支持 Windows 本地 OCR。", 13, Ui.Muted), Ui.Text("借入和借出沿用 Mac 默认规则：有日期的期次过期后默认已还 / 已收，人工收付优先；随借随还本金不会自动结清。借出未收可标记未收或延期。", 13, Ui.Muted)));
+        PageContent.Children.Add(Ui.Card("关于 OneLedger", Ui.Text("Windows 原生版 1.2.0 · 截图核对 · 自动保存"), Ui.Text("便携版可对照原图手工核对；MSIX 安装版支持 Windows 本地 OCR。", 13, Ui.Muted), Ui.Text("借入和借出沿用 Mac 默认规则：有日期的期次过期后默认已还 / 已收，人工收付优先；随借随还本金不会自动结清。借出未收可标记未收或延期。", 13, Ui.Muted)));
     }
     private void ExportBackup()
     {
@@ -185,6 +188,21 @@ public partial class MainWindow : Window
             bitmap.Render(this);
             var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder(); encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
             using var output = File.Create(Path.Combine(store.Folder, $"smoke-{(populated ? "populated" : "empty")}-{target}.png")); encoder.Save(output);
+            if (target is not ("overview" or "family")) continue;
+            var family = target == "family";
+            var report = Ledger.Review(family ? null : owner, populated ? "2026-09-30" : End);
+            foreach (var changes in new[] { false, true })
+            {
+                var review = ReviewWindow(report, family, _ => { }, changes);
+                review.Show(); review.UpdateLayout();
+                var content = (FrameworkElement)review.Content;
+                var frame = new System.Windows.Media.Imaging.RenderTargetBitmap((int)content.ActualWidth, (int)content.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+                frame.Render(content);
+                var png = new System.Windows.Media.Imaging.PngBitmapEncoder();
+                png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(frame));
+                using var stream = File.Create(Path.Combine(store.Folder, $"smoke-{(populated ? "populated" : "empty")}-{target}-{(changes ? "changes" : "review")}.png"));
+                png.Save(stream); review.Close();
+            }
         }
     }
 }
