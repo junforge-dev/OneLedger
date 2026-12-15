@@ -39,7 +39,11 @@ switch ($Action) {
         $output = Join-Path $artifacts $packageName
         # Unique staging avoids stale files from an earlier runtime or SDK.
         $staging = Join-Path $artifacts ($packageName + '-' + [guid]::NewGuid())
-        Invoke-DotNet publish $appProject -c Release -r $Runtime --self-contained true -p:PublishReadyToRun=false -p:DebugType=None -p:DebugSymbols=false -o $staging --nologo
+        Invoke-DotNet publish $appProject -c Release -r $Runtime --self-contained true -o $staging --nologo
+        foreach ($file in 'OneLedger.exe','OneLedger.dll','OneLedger.Core.dll','e_sqlite3.dll','coreclr.dll') {
+            if (-not (Test-Path -LiteralPath (Join-Path $staging $file))) { throw "Missing $file in $Runtime package" }
+        }
+        if (Get-ChildItem -LiteralPath $staging -Recurse -Filter 'OneLedger*.pdb') { throw 'Release contains debug symbols' }
         Copy-Item (Join-Path $projectRoot '使用说明.txt') $staging
         Copy-Item (Join-Path $projectRoot 'ThirdPartyNotices') $staging -Recurse
         Copy-Item (Join-Path $PSScriptRoot 'install.ps1') $staging

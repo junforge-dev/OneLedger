@@ -25,7 +25,7 @@ Mac / Linux 可以运行核心测试以及交叉编译（`EnableWindowsTargeting
 ```sh
 dotnet run --project Windows/OneLedger.Core.Tests
 dotnet build Windows/OneLedger.Windows -c Release
-dotnet publish Windows/OneLedger.Windows -c Release -r win-x64 --self-contained true -p:PublishReadyToRun=false -o Windows/artifacts/OneLedger-1.1.0-win-x64
+dotnet publish Windows/OneLedger.Windows -c Release -r win-x64 --self-contained true -o Windows/artifacts/OneLedger-1.1.0-win-x64
 ```
 
 `OneLedger.Core.Tests` 是可直接运行的回归测试程序，失败返回非零状态。测试数据全部为合成数据。`Compatibility/main.swift` 与 Mac `LedgerCore` 源码一起编译可重新生成 `.oneledger` 和金额预期，测试比较两端完整分期计划、已产生利息、累计收付、未结期次、余额及月度收益；还可以让 Swift 验证 Windows 再导出的备份：
