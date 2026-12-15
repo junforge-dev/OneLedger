@@ -1,0 +1,40 @@
+name: Windows
+on:
+  push:
+    paths: ['Windows/**', 'Sources/LedgerCore/**', '.github/workflows/windows.yml']
+  pull_request:
+    paths: ['Windows/**', 'Sources/LedgerCore/**', '.github/workflows/windows.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Core regression and Mac fixture parity
+        shell: pwsh
+        run: ./Windows/scripts/build.ps1 -Action Test
+      - name: Native WPF smoke test
+        shell: pwsh
+        run: ./Windows/scripts/build.ps1 -Action Smoke
+      - name: Package x64
+        shell: pwsh
+        run: ./Windows/scripts/build.ps1 -Action Package -Runtime win-x64 -SkipTests
+      - name: Package ARM64
+        shell: pwsh
+        run: ./Windows/scripts/build.ps1 -Action Package -Runtime win-arm64 -SkipTests
+      - name: Validate MSIX manifest and build unsigned packages
+        shell: pwsh
+        run: |
+          ./Windows/scripts/package-msix.ps1 -Runtime win-x64 -SkipPublish
+          ./Windows/scripts/package-msix.ps1 -Runtime win-arm64 -SkipPublish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OneLedger-Windows
+          path: |
+            Windows/artifacts/*.zip
+            Windows/artifacts/*.msix

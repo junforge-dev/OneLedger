@@ -1,0 +1,33 @@
+<Window x:Class="OneLedger.Windows.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="OneLedger" Icon="OneLedger.ico" Width="1240" Height="850" MinWidth="960" MinHeight="660" WindowStartupLocation="CenterScreen">
+  <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="222"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Border Background="#F0F4F0" BorderBrush="#E0E6E1" BorderThickness="0,0,1,0">
+      <DockPanel Margin="12,20,12,16">
+        <StackPanel DockPanel.Dock="Top" Margin="14,10,0,24"><TextBlock Text="◈  OneLedger" FontSize="21" FontWeight="SemiBold"/><TextBlock Text="每一笔，心中有数" Foreground="{StaticResource Muted}" Margin="0,8,0,0"/></StackPanel>
+        <StackPanel DockPanel.Dock="Bottom">
+          <Button Content="设置与备份" Click="Settings_Click" HorizontalContentAlignment="Left" Margin="5,0,5,14"/>
+          <TextBlock Text="当前账本" Foreground="{StaticResource Muted}" Margin="8,0,0,8"/>
+          <ComboBox x:Name="BookPicker" DisplayMemberPath="Name" SelectedValuePath="Id" SelectionChanged="Book_Changed" Margin="5,0"/>
+          <Button Content="＋ 新建账本" Click="AddBook_Click" Margin="5,10,5,0"/>
+        </StackPanel>
+        <ListBox x:Name="Navigation" Background="Transparent" BorderThickness="0" SelectionChanged="Navigation_Changed">
+          <ListBoxItem Content="◫    资产总览" Tag="overview"/><ListBoxItem Content="▤    月度核算" Tag="monthly"/>
+          <ListBoxItem Content="◷    基金持仓" Tag="funds"/><ListBoxItem Content="◇    个人养老金" Tag="pension"/>
+          <ListBoxItem Content="▣    现金与其他资产" Tag="accounts"/><ListBoxItem Content="↗    借出" Tag="lent"/>
+          <ListBoxItem Content="↙    借入" Tag="borrowed"/><ListBoxItem Content="▦    家庭总览" Tag="family"/>
+        </ListBox>
+      </DockPanel>
+    </Border>
+    <DockPanel Grid.Column="1">
+      <Border DockPanel.Dock="Top" Background="White" BorderBrush="#E4EAE5" BorderThickness="0,0,0,1" Padding="28,16">
+        <DockPanel><TextBlock x:Name="ScopeLabel" FontWeight="SemiBold" VerticalAlignment="Center"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+          <Button Content="‹" Click="PreviousMonth_Click" AutomationProperties.Name="上个月"/>
+          <TextBox x:Name="MonthInput" Width="100" TextAlignment="Center" LostFocus="Month_Changed" KeyDown="Month_KeyDown" AutomationProperties.Name="月份，格式 yyyy-MM"/>
+          <Button Content="›" Click="NextMonth_Click" Margin="8,0" AutomationProperties.Name="下个月"/><Button Content="本月" Click="Today_Click" Margin="0"/>
+        </StackPanel></DockPanel>
+      </Border>
+      <Border DockPanel.Dock="Bottom" Background="White" Padding="28,10" BorderBrush="#E4EAE5" BorderThickness="0,1,0,0"><TextBlock x:Name="Status" Text="本机存储 · 自动保存" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></Border>
+      <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="PageContent" Margin="28,26,28,30"/></ScrollViewer>
+    </DockPanel>
+  </Grid>
+</Window>
