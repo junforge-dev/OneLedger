@@ -98,8 +98,9 @@ public partial class MainWindow : Window
         var scope = family ? (Guid?)null : owner; var review = Ledger.Review(scope, End); var totals = review.Current;
         var change = review.NetChange is { } net ? "较上月末 " + SignedBalance(net) : "暂无上月末余额";
         var reviewAction = review.PendingCount == 0 ? "余额核对" : $"待核对 {review.PendingCount} 项";
+        var delta = Ui.Text(change, 14, Ui.Muted); delta.Margin = new(6, 0, 0, 0); delta.VerticalAlignment = VerticalAlignment.Center;
         PageContent.Children.Add(Ui.Card("所选月净资产", Ui.Text(Money.Format(totals.Net), 38, Ui.Accent), Ui.Text($"资产  {Money.Format(totals.Assets)}          负债  {Money.Format(totals.Debt)}", 14, Ui.Muted),
-            Ui.Row(Ui.Button(reviewAction, () => OpenReview(family)), Ui.Text(change, 14, Ui.Muted))));
+            Ui.Row(Ui.Button(reviewAction, () => OpenReview(family)), delta)));
         if (!family) PageContent.Children.Add(Ui.Row(Ui.Button("登记基金", () => EditAsset(Kinds.Fund), true), Ui.Button("登记现金", () => EditAsset(Kinds.Cash)), Ui.Button("导入基金截图", ImportScreenshots), Ui.Button("登记借贷", () => Navigate("lent"))));
         var slices = new[] { ("基金", totals.Funds), ("现金与存款", totals.Cash), ("养老金", totals.Pension), ("借出本金", totals.Lent), ("其他资产", totals.Other) };
         var composition = new StackPanel();
@@ -194,7 +195,9 @@ public partial class MainWindow : Window
             foreach (var changes in new[] { false, true })
             {
                 var review = ReviewWindow(report, family, _ => { }, changes);
-                review.Show(); review.UpdateLayout();
+                review.Show();
+                review.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                review.UpdateLayout();
                 var content = (FrameworkElement)review.Content;
                 var frame = new System.Windows.Media.Imaging.RenderTargetBitmap((int)content.ActualWidth, (int)content.ActualHeight, 96, 96, PixelFormats.Pbgra32);
                 frame.Render(content);

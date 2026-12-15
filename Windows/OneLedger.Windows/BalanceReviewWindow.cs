@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Data;
 using System.Windows.Media;
 using OneLedger.Core;
 
@@ -34,6 +35,28 @@ public partial class MainWindow
         PageContent.Children.Add(Ui.Row(Ui.Button($"待核对 {pending.Count} 项", () => OpenReview(false)), Ui.Text(text, 13, Ui.Muted)));
     }
 
+    private static void FormatReviewTable(DataGrid grid, params int[] amounts)
+    {
+        grid.Columns[0].MinWidth = 153;
+        for (var i = 0; i < grid.Columns.Count; i++)
+        {
+            var style = new Style(typeof(TextBlock));
+            style.Setters.Add(new Setter(TextBlock.TextTrimmingProperty, TextTrimming.CharacterEllipsis));
+            style.Setters.Add(new Setter(ToolTipService.ToolTipProperty, new Binding("Text")
+                { RelativeSource = RelativeSource.Self }));
+            if (amounts.Contains(i))
+            {
+                style.Setters.Add(new Setter(TextBlock.TextAlignmentProperty, TextAlignment.Right));
+                grid.Columns[i].HeaderStyle = new Style(typeof(System.Windows.Controls.Primitives.DataGridColumnHeader),
+                    (Style)Application.Current.FindResource(typeof(System.Windows.Controls.Primitives.DataGridColumnHeader)))
+                {
+                    Setters = { new Setter(Control.HorizontalContentAlignmentProperty, HorizontalAlignment.Right) }
+                };
+            }
+            ((DataGridTextColumn)grid.Columns[i]).ElementStyle = style;
+        }
+    }
+
     private void OpenReview(bool family)
     {
         while (true)
@@ -56,10 +79,10 @@ public partial class MainWindow
 
     private Window ReviewWindow(BalanceReview report, bool family, Action<BalanceLine> select, bool changes = false)
     {
-        var window = new Window { Owner = this, Title = "余额核对", Width = 970, Height = 615,
+        var window = new Window { Owner = this, Title = "余额核对", Width = Math.Min(1040, SystemParameters.WorkArea.Width - 32), Height = 635,
             MinWidth = 830, MinHeight = 490, WindowStartupLocation = WindowStartupLocation.CenterOwner };
-        var panel = new DockPanel { Margin = new(24) };
-        window.Content = panel;
+        var panel = new DockPanel();
+        window.Content = new Border { Padding = new(22), Background = new SolidColorBrush(Color.FromRgb(247, 248, 247)), Child = panel };
         void Add(UIElement item, Dock edge) { DockPanel.SetDock(item, edge); panel.Children.Add(item); }
         var header = new DockPanel();
         var summary = Ui.Text(report.NetChange is { } change ? "较上月末  " + SignedBalance(change) : "没有上月末余额", 18, Ui.Accent);
@@ -70,6 +93,7 @@ public partial class MainWindow
         var rows = report.Lines.Select(l => new ReviewRow(l)).ToArray();
         var table = Ui.Table(rows, ("资产", "Name", 0), ("账本 / 账户", "Source", 156), ("类别", "Kind", 101),
             ("上月末", "Previous", 131), ("总览计入", "Included", 131), ("估值日期", "Date", 105), ("状态", "Status", 104));
+        FormatReviewTable(table, 3, 4);
         var mode = new ComboBox { ItemsSource = new[] { $"待核对  {report.PendingCount}", $"全部余额  {rows.Length}", "净资产变动明细" },
             SelectedIndex = changes ? 2 : report.PendingCount > 0 ? 0 : report.Previous is null ? 1 : 2, Width = 178, Margin = new(0, 0, 12, 0) };
         var search = new TextBox { Width = 225, ToolTip = "搜索账本、账户、资产、代码或状态" };
@@ -96,6 +120,7 @@ public partial class MainWindow
                 Current = Money.Format(report.Current.Net), Impact = SignedBalance(delta) });
         var comparison = Ui.Table(impacts, ("类别", "Category", 0), (report.PreviousDate, "Previous", 190),
             (report.Date, "Current", 190), ("对净资产的影响", "Impact", 200));
+        FormatReviewTable(comparison, 1, 2, 3);
         comparison.CanUserSortColumns = false;
         void UpdateAction() => action.IsEnabled = table.SelectedItem is ReviewRow row && (family || row.Line.Pending);
         void Render()
