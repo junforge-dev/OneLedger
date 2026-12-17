@@ -4,9 +4,15 @@
 
 ## 运行
 
-使用 `artifacts/OneLedger-1.2.0-win-x64.zip` 或 `win-arm64.zip`，解压整个目录后双击 `OneLedger.exe`。发布包自带运行时，最低 Windows 10 2004 / Windows 11。可运行包内的 `安装到当前用户.cmd` 创建开始菜单快捷方式，无需管理员权限。
+使用 `artifacts/OneLedger-1.3.0-win-x64.zip` 或 `win-arm64.zip`，解压整个目录后双击 `OneLedger.exe`。发布包自带运行时，最低 Windows 10 2004 / Windows 11。可运行包内的 `安装到当前用户.cmd` 创建开始菜单快捷方式，无需管理员权限。
 
 **系统 OCR 需要 MSIX 安装版。** ZIP 便携版支持原图核对、手工填写和全部记账功能；[微软明确要求 OCR 桌面应用具备包身份](https://learn.microsoft.com/uwp/api/windows.media.ocr)。MSIX 安装版还需要 Windows 安装相应的中文 OCR 语言组件。
+
+## 全屏和窗口
+
+在主窗口按 **F11** 或点右上角的全屏图标，账本铺满当前显示器。按 **Esc** 或再次按 **F11** 退出，恢复到之前的大小和位置。最大化时进入全屏，退出后仍是最大化。下拉列表和独立对话框会优先处理自己的键盘操作。
+
+启动时会按当前屏幕的工作区和缩放比例调整过大的窗口，为标题栏和任务栏留出空间。全屏与窗口模式使用同一个账本视图。
 
 ## 开发与验证
 
@@ -25,7 +31,7 @@ Mac / Linux 可以运行核心测试以及交叉编译（`EnableWindowsTargeting
 ```sh
 dotnet run --project Windows/OneLedger.Core.Tests
 dotnet build Windows/OneLedger.Windows -c Release
-dotnet publish Windows/OneLedger.Windows -c Release -r win-x64 --self-contained true -o Windows/artifacts/OneLedger-1.2.0-win-x64
+dotnet publish Windows/OneLedger.Windows -c Release -r win-x64 --self-contained true -o Windows/artifacts/OneLedger-1.3.0-win-x64
 ```
 
 `OneLedger.Core.Tests` 是可直接运行的回归测试程序，失败返回非零状态。测试数据全部为合成数据。`Compatibility/main.swift` 与 Mac `LedgerCore` 源码一起编译可重新生成 `.oneledger` 和金额预期，测试比较两端完整分期计划、已产生利息、累计收付、未结期次、余额及月度收益；还可以让 Swift 验证 Windows 再导出的备份：
@@ -37,7 +43,7 @@ dotnet run --project Windows/OneLedger.Core.Tests -- /tmp/windows-roundtrip.onel
 /tmp/oneledger-compatibility --verify /tmp/windows-roundtrip.oneledger
 ```
 
-`.github/workflows/windows.yml` 在 Windows runner 运行核心测试、原生窗口冒烟和双架构打包；这里的工作流文件不会主动发布版本。
+`.github/workflows/windows.yml` 在 Windows runner 运行核心测试、原生窗口冒烟和双架构打包。`scripts/WindowChecks.cs` 对解压后的程序发送窗口按键和系统命令，检查工作区、全屏内容尺寸、还原位置和最小化行为。工作流不会自动发布版本。
 
 ## MSIX 安装版与 OCR
 

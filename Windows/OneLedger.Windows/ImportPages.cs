@@ -36,6 +36,7 @@ public partial class MainWindow
     {
         var bitmap = ImageImport.Bitmap(File.ReadAllBytes(path));
         var window = new Window { Owner = this, Title = "原图预览", Width = 900, Height = 800, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        window.SourceInitialized += WindowPlacement.FitOnOpen;
         var image = new Image { Source = bitmap, Width = Math.Min(820, bitmap.PixelWidth), Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center };
         var zoom = new Slider { Minimum = .25, Maximum = 3, Value = 1, Width = 220, Margin = new(12), ToolTip = "缩放" };
         var baseWidth = image.Width; zoom.ValueChanged += (_, _) => image.Width = baseWidth * zoom.Value;
@@ -101,6 +102,7 @@ public partial class MainWindow
         Check.That(images.Count > 0, "没有待核对的截图");
         var draftPath = DraftPath; var importOwner = owner; var importMonth = month;
         var window = new Window { Owner = this, Title = "基金截图核对 · " + month, Width = 1180, Height = 840, MinWidth = 950, MinHeight = 650, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        window.SourceInitialized += WindowPlacement.FitOnOpen;
         var dock = new DockPanel { Margin = new(22) };
         var heading = Ui.Text("逐张核对原图、平台、日期和金额", 23); DockPanel.SetDock(heading, Dock.Top); dock.Children.Add(heading);
         var hint = Ui.Text("识别结果不会自动入账。不同原图的同一基金将累计；同一原图重复核对会更新该图的金额。", 13, Ui.Muted); DockPanel.SetDock(hint, Dock.Top); dock.Children.Add(hint);

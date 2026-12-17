@@ -9,7 +9,7 @@
     <RootNamespace>OneLedger.Windows</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>OneLedger.ico</ApplicationIcon>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../OneLedger.Core/OneLedger.Core.csproj" /></ItemGroup>
   <ItemGroup><Resource Include="OneLedger.ico" /></ItemGroup>

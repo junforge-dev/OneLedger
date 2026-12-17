@@ -20,11 +20,20 @@
     </Border>
     <DockPanel Grid.Column="1">
       <Border DockPanel.Dock="Top" Background="White" BorderBrush="#E4EAE5" BorderThickness="0,0,0,1" Padding="28,16">
-        <DockPanel><TextBlock x:Name="ScopeLabel" FontWeight="SemiBold" VerticalAlignment="Center"/><StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-          <Button Content="‹" Click="PreviousMonth_Click" AutomationProperties.Name="上个月"/>
-          <TextBox x:Name="MonthInput" Width="100" TextAlignment="Center" LostFocus="Month_Changed" KeyDown="Month_KeyDown" AutomationProperties.Name="月份，格式 yyyy-MM"/>
-          <Button Content="›" Click="NextMonth_Click" Margin="8,0" AutomationProperties.Name="下个月"/><Button Content="本月" Click="Today_Click" Margin="0"/>
-        </StackPanel></DockPanel>
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <Button Content="‹" Click="PreviousMonth_Click" AutomationProperties.Name="上个月"/>
+            <TextBox x:Name="MonthInput" Width="100" TextAlignment="Center" LostFocus="Month_Changed" KeyDown="Month_KeyDown" AutomationProperties.Name="月份，格式 yyyy-MM"/>
+            <Button Content="›" Click="NextMonth_Click" Margin="8,0" AutomationProperties.Name="下个月"/><Button Content="本月" Click="Today_Click" Margin="0"/>
+            <Button x:Name="FullScreenButton" Click="FullScreen_Click" Width="36" Padding="0" Margin="10,0,0,0"
+                    ToolTip="进入全屏  F11" AutomationProperties.Name="进入全屏" AutomationProperties.AcceleratorKey="F11">
+              <Path x:Name="FullScreenIcon" Width="16" Height="16" Stroke="{StaticResource Ink}" StrokeThickness="1.6"
+                    StrokeLineJoin="Round" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                    Data="M6,1 H1 V6 M10,1 H15 V6 M1,10 V15 H6 M10,15 H15 V10"/>
+            </Button>
+          </StackPanel>
+          <TextBlock x:Name="ScopeLabel" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
       </Border>
       <Border DockPanel.Dock="Bottom" Background="White" Padding="28,10" BorderBrush="#E4EAE5" BorderThickness="0,1,0,0"><TextBlock x:Name="Status" Text="本机存储 · 自动保存" Foreground="{StaticResource Muted}" TextTrimming="CharacterEllipsis"/></Border>
       <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"><StackPanel x:Name="PageContent" Margin="28,26,28,30"/></ScrollViewer>

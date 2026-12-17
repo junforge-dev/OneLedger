@@ -79,8 +79,9 @@ public partial class MainWindow
 
     private Window ReviewWindow(BalanceReview report, bool family, Action<BalanceLine> select, bool changes = false)
     {
-        var window = new Window { Owner = this, Title = "余额核对", Width = Math.Min(1040, SystemParameters.WorkArea.Width - 32), Height = 635,
+        var window = new Window { Owner = this, Title = "余额核对", Width = 1040, Height = 635,
             MinWidth = 830, MinHeight = 490, WindowStartupLocation = WindowStartupLocation.CenterOwner };
+        window.SourceInitialized += WindowPlacement.FitOnOpen;
         var panel = new DockPanel();
         window.Content = new Border { Padding = new(22), Background = new SolidColorBrush(Color.FromRgb(247, 248, 247)), Child = panel };
         void Add(UIElement item, Dock edge) { DockPanel.SetDock(item, edge); panel.Children.Add(item); }

@@ -36,6 +36,17 @@ try {
         }
     }
     Write-Host "Native $Runtime ZIP opened and rendered 26 screens including balance review and net changes"
+    Add-Type -Path (Join-Path $PSScriptRoot 'WindowChecks.cs')
+    $exercise = Start-Process -FilePath (Join-Path $app 'OneLedger.exe') -PassThru
+    try {
+        [WindowChecks]::Run($exercise)
+    } finally {
+        if (-not $exercise.HasExited) {
+            $null = $exercise.CloseMainWindow()
+            if (-not $exercise.WaitForExit(10000)) { $exercise.Kill($true); throw 'Test window did not close' }
+        }
+    }
+    if ($exercise.ExitCode -ne 0) { throw "Window test failed on exit: $($exercise.ExitCode)" }
     Get-FileHash $zip[0].FullName -Algorithm SHA256 | Format-List
 } finally {
     $env:ONELEDGER_DATA_DIR = $previous

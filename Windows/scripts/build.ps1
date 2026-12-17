@@ -39,7 +39,7 @@ switch ($Action) {
     }
     'Package' {
         if (-not $SkipTests) { Invoke-DotNet run --project $testProject -c Release }
-        $packageName = "OneLedger-1.2.0-$Runtime"
+        $packageName = "OneLedger-1.3.0-$Runtime"
         $artifacts = Join-Path $projectRoot 'artifacts'
         $output = Join-Path $artifacts $packageName
         # Unique staging avoids stale files from an earlier runtime or SDK.

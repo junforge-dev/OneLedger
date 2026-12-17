@@ -52,6 +52,7 @@ internal sealed class FormDialog : Window
     {
         Owner = Application.Current.Windows.OfType<Window>().LastOrDefault(w => w.IsActive) ?? owner; Title = title; Width = 560; Height = 660; MinHeight = 360;
         WindowStartupLocation = WindowStartupLocation.CenterOwner; ResizeMode = ResizeMode.CanResize;
+        SourceInitialized += WindowPlacement.FitOnOpen;
         var dock = new DockPanel();
         var buttons = Ui.Row(Ui.Button("取消", Close), Ui.Button(save, () => Submit?.Invoke(), true)); buttons.HorizontalAlignment = HorizontalAlignment.Right; buttons.Margin = new(24, 12, 24, 20);
         DockPanel.SetDock(buttons, Dock.Bottom); dock.Children.Add(buttons);

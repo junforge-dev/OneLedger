@@ -152,7 +152,7 @@ public partial class MainWindow : Window
         PageContent.Children.Add(Ui.Card("账本", Ui.Text(Ledger.People.Single(p => p.Id == owner).Name, 18), Ui.Row(Ui.Button("重命名当前账本", () => EditBook(Ledger.People.Single(p => p.Id == owner))), Ui.Button("新建账本", () => EditBook(null)))));
         PageContent.Children.Add(Ui.Card("基金分类", Ui.Text(string.Join(" · ", Ledger.Categories), 13, Ui.Muted), Ui.Button("管理分类", EditCategories)));
         PageContent.Children.Add(Ui.Card("数据目录", Ui.Text(store.Folder, 13, Ui.Muted), Ui.Button("打开数据目录", () => System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(store.Folder) { UseShellExecute = true }))));
-        PageContent.Children.Add(Ui.Card("关于 OneLedger", Ui.Text("Windows 原生版 1.2.0 · 截图核对 · 自动保存"), Ui.Text("便携版可对照原图手工核对；MSIX 安装版支持 Windows 本地 OCR。", 13, Ui.Muted), Ui.Text("借入和借出沿用 Mac 默认规则：有日期的期次过期后默认已还 / 已收，人工收付优先；随借随还本金不会自动结清。借出未收可标记未收或延期。", 13, Ui.Muted)));
+        PageContent.Children.Add(Ui.Card("关于 OneLedger", Ui.Text("Windows 原生版 1.3.0 · 截图核对 · 自动保存"), Ui.Text("便携版可对照原图手工核对；MSIX 安装版支持 Windows 本地 OCR。", 13, Ui.Muted), Ui.Text("借入和借出沿用 Mac 默认规则：有日期的期次过期后默认已还 / 已收，人工收付优先；随借随还本金不会自动结清。借出未收可标记未收或延期。", 13, Ui.Muted)));
     }
     private void ExportBackup()
     {
@@ -179,12 +179,27 @@ public partial class MainWindow : Window
         });
         if (form.ShowDialog() == true) Refresh();
     }
+    private void VerifyFullScreenButton()
+    {
+        var previous = (page, owner, month, MonthInput.Text, PageContent.Children[0]);
+        var state = WindowState;
+        FullScreenButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        UpdateLayout();
+        Check.That(WindowStyle == WindowStyle.None && beforeFullScreen != null && !Topmost, "全屏按钮未进入全屏");
+        Check.That((page, owner, month, MonthInput.Text, PageContent.Children[0]) == previous, "全屏改变了账本、月份或当前页面");
+        FullScreenButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        UpdateLayout();
+        Check.That(beforeFullScreen == null && WindowState == state && WindowStyle != WindowStyle.None, "全屏按钮未恢复窗口");
+        Check.That((page, owner, month, MonthInput.Text, PageContent.Children[0]) == previous, "退出全屏改变了账本、月份或当前页面");
+    }
+
     public void SmokeTest(bool populated = false)
     {
         if (populated) { owner = Ledger.People[0].Id; month = "2026-08"; MonthInput.Text = month; ReloadBooks(); }
         foreach (var target in new[] { "overview", "funds", "accounts", "pension", "lent", "borrowed", "monthly", "family", "settings" })
         {
             Navigate(target); UpdateLayout();
+            if (target == "overview") VerifyFullScreenButton();
             var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)ActualWidth, (int)ActualHeight, 96, 96, PixelFormats.Pbgra32);
             bitmap.Render(this);
             var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder(); encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));

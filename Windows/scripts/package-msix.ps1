@@ -11,7 +11,7 @@ if (-not $SkipPublish) { & (Join-Path $PSScriptRoot 'build.ps1') -Action Package
 $kitRoot = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits/10/bin'
 $makeAppx = Get-ChildItem $kitRoot -Filter makeappx.exe -Recurse | Where-Object { $_.FullName -match '\\x64\\makeappx.exe$' } | Sort-Object FullName -Descending | Select-Object -First 1
 if (-not $makeAppx) { throw 'Install the Windows 10/11 SDK (MSIX Packaging Tools) first.' }
-$packageName = "OneLedger-1.2.0-$Runtime"
+$packageName = "OneLedger-1.3.0-$Runtime"
 $artifacts = Join-Path $projectRoot 'artifacts'
 $staging = Join-Path $artifacts ($packageName + '-msix-' + [guid]::NewGuid())
 New-Item -ItemType Directory -Path $staging | Out-Null
