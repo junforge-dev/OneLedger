@@ -15,17 +15,19 @@
 
 ## 下载与安装
 
-> **从旧版升级**　请先在设置中导出完整的 `.oneledger` 备份。Windows 版统一了余额沿用和已归档借贷的处理，部分月份的历史汇总可能随之变化。升级不会重写原来的余额记录。
+> **升级前**　请在设置中导出完整的 `.oneledger` 备份。从 Windows 1.2.0 升级到 1.3.0 时，记账与汇总规则保持不变。若从更早版本升级，请留意 [1.2.0 的余额沿用和借贷归档调整](https://github.com/junforge-dev/OneLedger/releases/tag/v1.2.0)。
 
-| 设备 | 版本 1.2.0 | 安装方法 |
+| 设备 | 安装包 | 安装方法 |
 | --- | --- | --- |
-| Apple 芯片的 Mac，macOS 14 及以上 | [下载 DMG](https://github.com/junforge-dev/OneLedger/releases/download/v1.2.0/OneLedger-1.2.0-macOS-arm64.dmg) | 打开映像，把 OneLedger 拖入“应用程序”。 |
-| 常见 Intel 或 AMD 电脑，Windows 10 2004 及以上或 Windows 11 | [下载 x64 ZIP](https://github.com/junforge-dev/OneLedger/releases/download/v1.2.0/OneLedger-1.2.0-win-x64.zip) | 完整解压，运行 `OneLedger.exe`。 |
-| ARM 处理器的 Windows 电脑 | [下载 ARM64 ZIP](https://github.com/junforge-dev/OneLedger/releases/download/v1.2.0/OneLedger-1.2.0-win-arm64.zip) | 完整解压，运行 `OneLedger.exe`。 |
+| Apple 芯片的 Mac，macOS 14 及以上 | [下载 Mac 1.2.0 DMG](https://github.com/junforge-dev/OneLedger/releases/download/v1.2.0/OneLedger-1.2.0-macOS-arm64.dmg) | 打开映像，把 OneLedger 拖入“应用程序”。 |
+| 常见 Intel 或 AMD 电脑，Windows 10 2004 及以上或 Windows 11 | [下载 1.3.0 x64 ZIP](https://github.com/junforge-dev/OneLedger/releases/download/v1.3.0/OneLedger-1.3.0-win-x64.zip) | 完整解压，运行 `OneLedger.exe`。 |
+| ARM 处理器的 Windows 电脑 | [下载 1.3.0 ARM64 ZIP](https://github.com/junforge-dev/OneLedger/releases/download/v1.3.0/OneLedger-1.3.0-win-arm64.zip) | 完整解压，运行 `OneLedger.exe`。 |
 
-Windows 包自带 .NET 运行时。需要开始菜单快捷方式时，在解压后的目录中运行 `安装到当前用户.cmd`。ZIP 版可手工登记、核对和保存原图，系统 OCR 需要具有包身份的安装版，详见 [Windows 平台说明](Windows/README.md#msix-安装版与-ocr)。
+**Windows 全屏**　主窗口按 **F11** 或点月份右侧的全屏图标，按 **Esc** 或再次按 **F11** 返回。退出时还原之前的窗口大小、位置或最大化状态，保留当前账本、月份和页面。小屏上启动时会自动调整过大的窗口，让标题栏留在工作区内。
 
-Mac 包使用临时签名，未经 Apple 公证。Windows 版未做发布者签名。系统可能提示无法验证开发者。请从本仓库的 [Releases](https://github.com/junforge-dev/OneLedger/releases) 下载，核对 [SHA-256 校验值](https://github.com/junforge-dev/OneLedger/releases/download/v1.2.0/SHA256SUMS.txt) 后再安装。已有账本时，先导出一份完整备份。
+Windows 包自带 .NET 运行时。按 <kbd>F11</kbd> 或点月份右侧的图标进入全屏，按 <kbd>Esc</kbd> 或 <kbd>F11</kbd> 退出。需要开始菜单快捷方式时，在解压后的目录中运行 `安装到当前用户.cmd`。ZIP 版可手工登记、核对和保存原图，系统 OCR 需要具有包身份的安装版，详见 [Windows 平台说明](Windows/README.md#msix-安装版与-ocr)。
+
+Mac 包使用临时签名，未经 Apple 公证。Windows 版未做发布者签名。系统可能提示无法验证开发者。请从本仓库的 [Releases](https://github.com/junforge-dev/OneLedger/releases) 下载，核对 [SHA-256 校验值](https://github.com/junforge-dev/OneLedger/releases/download/v1.3.0/SHA256SUMS.txt) 后再安装。已有账本时，先导出一份完整备份。
 
 <details>
 <summary>如何核对下载文件</summary>
@@ -41,7 +43,7 @@ shasum -a 256 OneLedger-1.2.0-macOS-arm64.dmg
 Windows PowerShell
 
 ```powershell
-Get-FileHash .\OneLedger-1.2.0-win-*.zip -Algorithm SHA256 | Format-List
+Get-FileHash .\OneLedger-1.3.0-win-*.zip -Algorithm SHA256 | Format-List
 ```
 </details>
 
@@ -111,5 +113,5 @@ Windows 版使用 .NET 10 和 WPF。在安装了 .NET 10 SDK 的 Windows 电脑�
 ./Windows/scripts/build.ps1 -Action Package -Runtime win-x64
 ```
 
-`Sources/LedgerCore` 包含核算、存储和备份逻辑，`Sources/OneLedger` 为 Mac 应用，`Windows` 为 Windows 工程。两端的兼容性测试使用合成账本。可查看 [Windows x64 和 ARM64 的打包与运行检查](https://github.com/junforge-dev/OneLedger/actions/runs/49549026885)。网页源码位于 `docs`，可直接用静态服务器预览。
+`Sources/LedgerCore` 包含核算、存储和备份逻辑，`Sources/OneLedger` 为 Mac 应用，`Windows` 为 Windows 工程。两端的兼容性测试使用合成账本。可查看 [Windows x64 和 ARM64 的打包与运行检查](https://github.com/junforge-dev/OneLedger/actions/runs/49959543053)。网页源码位于 `docs`，可直接用静态服务器预览。
 
